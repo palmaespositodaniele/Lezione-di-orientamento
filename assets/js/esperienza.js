@@ -62,9 +62,9 @@ const CONFIG = {
     return { ferma() { attivo = false; } };
   }
   const PONTE = Scenari.PONTE;
-  const sulPonte = () => ({ gen: Nave.esterno, pos: PONTE.pos, yaw: PONTE.yaw, area: PONTE.area });
+  const sulPonte = () => ({ gen: Scenari.ponte, pos: PONTE.pos, yaw: PONTE.yaw, area: PONTE.area });
   // al timone: la ruota a portata di mano, la chiesuola avanti a dritta
-  const alTimone = () => ({ gen: Nave.esterno, pos: [Scenari.X0 + 10.7, Scenari.TETTO, 0], yaw: PONTE.yaw, area: PONTE.area });
+  const alTimone = () => ({ gen: Scenari.ponte, pos: [Scenari.X0 + 10.7, Scenari.TETTO, 0], yaw: PONTE.yaw, area: PONTE.area });
 
   // il pontile galleggiante accanto alla nave (si muove con lei: si usa a nave ferma)
   const pontile = Scenari.pontile(8, 12); pontile.visible = false; Nave.esterno.add(pontile); pontile.position.set(-6, 0, 68);
@@ -152,7 +152,7 @@ const CONFIG = {
     UI.attiva($('copertina'), false); UI.mostra($('barra'), false);
     Mondo.ogniFrame.delete(respiro);
     pontile.visible = true; VR.posto(pontile, [0, 0.6, 3], 0, pontile.userData.area);
-    titoloVr.e = UI.etichetta('AL COMANDO<br>un viaggio in dieci tappe', inNave(-6, 40, -20), { grande: true, colore: '#E3C878', ang: 0.06 });
+    titoloVr.e = UI.etichetta('AL COMANDO<br>un viaggio in dieci tappe<br>a cura del prof. Daniele Palma Esposito', inNave(-6, 40, -20), { grande: true, colore: '#E3C878', ang: 0.06 });
     UI.copertina3d({ scuola: CONFIG.scuola, sotto: 'Dieci tappe per prendere il mare', salpa });
   }
   // pulsanti per la VR: sempre visibili; se il browser non la permette, si spiega perché
@@ -350,14 +350,19 @@ const CONFIG = {
     const qInv = restQ.clone().invert(), _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), e = new THREE.Euler();
     const cl = (v, m) => Math.max(-m, Math.min(m, v));
     let ultimo = null;
+    // levetta della mano che tiene il modellino: di lato lo fa accostare, avanti e indietro beccheggiare
+    // (tornando al centro torna dritto). Intanto l'altra levetta non fa camminare né girare: vedi vr.js, fermaPasso
+    const lev = { x: 0, y: 0, tx: 0, ty: 0 };
     const togli = VR.afferrabile(mod, {
       raggio: 0.3,
-      prendi() { Nave.stato.moto = null; ultimo = null; },
+      fermaPasso: true,
+      prendi() { Nave.stato.moto = null; ultimo = null; lev.x = lev.y = lev.tx = lev.ty = 0; },
+      levetta(ax, ay, dt) { lev.tx = -ax * 0.4; lev.ty = -ay * 0.3; const k = Math.min(1, dt * 6); lev.x += (lev.tx - lev.x) * k; lev.y += (lev.ty - lev.y) * k; },
       muovi(M) {
         panorama.updateWorldMatrix(true, false);
         panorama.matrixWorld.clone().invert().multiply(M).decompose(_p, _q, _s);
         e.setFromQuaternion(qInv.clone().multiply(_q), 'XYZ');
-        const rx = cl(e.x, 0.45), ry = cl(e.y, 0.45), rz = cl(e.z, 0.45); // x: rollio, y (verticale): imbardata, z (trasversale): beccheggio
+        const rx = cl(e.x, 0.45), ry = cl(e.y + lev.x, 0.45), rz = cl(e.z + lev.y, 0.45); // x: rollio, y (verticale): imbardata, z (trasversale): beccheggio
         const d = _p.clone().sub(restP).applyQuaternion(qInv); d.set(cl(d.x, 0.15), cl(d.y, 0.15), cl(d.z, 0.15));
         mod.quaternion.copy(restQ).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz, 'XYZ')));
         mod.position.copy(restP).add(d.clone().applyQuaternion(restQ));
@@ -415,7 +420,7 @@ const CONFIG = {
       sussulto: ['z', 'Sussulto: traslazione lungo l\'asse <b>z</b>, verso l\'alto o verso il basso.'],
     };
     const provati = new Set();
-    UI.missione(imm() ? 'Davanti a te c\'è il <b>modellino</b> della nave. Prendilo e muovilo: inclinalo, giralo, spostalo. La nave vera ti imita. Trova <b>tutti e sei i moti</b>.'
+    UI.missione(imm() ? 'Davanti a te c\'è il <b>modellino</b> della nave. Prendilo e muovilo: inclinalo, giralo, spostalo; mentre lo tieni, la levetta di quella mano lo fa girare e beccheggiare. La nave vera ti imita. Trova <b>tutti e sei i moti</b>.'
       : 'Prova <b>tutti e sei i moti</b> della nave: tre rotazioni e tre traslazioni.');
     let ok; const finito = new Promise((r) => { ok = r; });
     let tFine = null; c.poi(() => clearTimeout(tFine));
@@ -673,15 +678,15 @@ const CONFIG = {
     Scenari.chiesuola.visible = true; c.poi(() => { Scenari.chiesuola.visible = false; });
     const occhioTim = [Scenari.X0 + 10.55, Scenari.TETTO + 1.75, 0.6];
     const testa = () => Scenari.testaChiesuola.getWorldPosition(new THREE.Vector3());
-    await vai(c, { schermo: [arr(inNave(...occhioTim)), arr(testa()), 4, 30], vr: alTimone() });
-    segui(c, () => ({ p: inNave(...occhioTim), g: testa().add(new THREE.Vector3(0, 0.06, 0)) }), 60);
+    await vai(c, { schermo: [arr(Scenari.sulTetto(...occhioTim)), arr(testa()), 4, 30], vr: alTimone() });
+    segui(c, () => ({ p: Scenari.sulTetto(...occhioTim), g: testa().add(new THREE.Vector3(0, 0.06, 0)) }), 60);
     if (!imm()) { const f0 = Mondo.camera.fov; Mondo.camera.fov = 40; Mondo.camera.updateProjectionMatrix(); c.poi(() => { Mondo.camera.fov = f0; Mondo.camera.updateProjectionMatrix(); }); }
     // la bussola del docente nella sospensione cardanica
     let bussola = null;
     try {
       const nuova = await c.attendi(Bussola3D.carica());
       bussola = nuova(); Mondo.scena.add(bussola.g); c.poi(() => Mondo.scena.remove(bussola.g));
-      if (imm()) bussola.g.scale.setScalar(1.5); // nel visore un po' più grande: si legge meglio (disegno schematico)
+      if (imm()) { bussola.g.scale.setScalar(1.5); Scenari.scalaChiesuola(1.5); c.poi(() => Scenari.scalaChiesuola(1)); } // nel visore un po' più grande: si legge meglio (disegno schematico)
     } catch (e) { if (e === SALTO) throw e; console.warn('bussola 3D non caricata', e); }
     // nel visore, sopra la bussola, una lente: la rosa vista da vicino, con la linea di fede (su schermo la camera è già vicina)
     const lente = imm() ? lenteRosa() : null;
@@ -907,7 +912,7 @@ const CONFIG = {
     Mondo.cambiaAtmosfera('pomeriggio', imm() ? 0.1 : 5);
     Suono.ambiente({ mare: 0.5, vento: 0.08 });
     const sole = () => Mondo.U.uSoleDir.value;
-    const occhioS = () => inNave(Scenari.X0 + 8, Scenari.TETTO + 1.7, 8);
+    const occhioS = () => Scenari.sulTetto(Scenari.X0 + 8, Scenari.TETTO + 1.7, 8);
     const versoSole = (p) => p.clone().add(new THREE.Vector3(sole().x, 0.12, sole().z).normalize().multiplyScalar(100));
     await vai(c, { schermo: [arr(occhioS()), arr(versoSole(occhioS())), 4, 20], vr: sulPonte() });
     if (!imm()) segui(c, () => { const p = occhioS(); return { p, g: versoSole(p) }; }, 60);
@@ -918,9 +923,18 @@ const CONFIG = {
     if (sest) { portaSest.add(sest.g); sest.g.rotation.set(0, Math.PI, 0); }
     const mir = Scenari.pianoMirino;
     // nel visore il sestante sta su un leggio: si prende con la mano e si porta all'occhio; la levetta di quella mano muove l'alidada
-    let inMano = false, allOcchio = false, vLevetta = 0;
+    let inMano = false, allOcchio = false;
+    /* Regolazione come nel libro di astronomia (esperienza 7), con la levetta della mano che tiene il sestante:
+       avanti/indietro = alidada a scatti di 1° (la levetta torna al centro fra uno scatto e l'altro);
+       di lato = tamburo, continuo, più veloce quanto più si spinge (a fondo 30′ al secondo, appena toccata pochi decimi di primo) */
+    const reg = { passi: 0, tam: 0, scatto: false };
+    function levaSestante(ax, ay, dt, f) {
+      if (Math.abs(ay) > 0.6 && !reg.scatto) { reg.scatto = true; reg.passi += ay < 0 ? 1 : -1; VR.vibra(f || {}, 0.35, 25); }
+      else if (Math.abs(ay) < 0.3) reg.scatto = false;
+      reg.tam = Math.abs(ax) > 0.15 ? Math.sign(ax) * Math.abs(ax) ** 3 * 0.5 : 0; // gradi al secondo
+    }
     if (imm()) {
-      const leggio = new THREE.Group(); Nave.esterno.add(leggio);
+      const leggio = new THREE.Group(); Scenari.ponte.add(leggio);
       leggio.position.set(PONTE.pos[0] + 0.55, PONTE.pos[1], PONTE.pos[2] + 0.3);
       const legno = new THREE.MeshLambertMaterial({ color: '#8a6440' });
       const asta = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.04, 0.95, 10), legno); asta.position.y = 0.475; leggio.add(asta);
@@ -935,9 +949,9 @@ const CONFIG = {
       const togli = VR.afferrabile(portaSest, {
         raggio: 0.16,
         prendi() { inMano = true; Suono.clic(); },
-        levetta(ax, ay) { const a = Math.abs(ay); vLevetta = a < 0.15 ? 0 : -Math.sign(ay) * (a < 0.75 ? 0.4 : 6); }, // mezza spinta: tamburo; tutta: alidada
+        levetta: levaSestante, // avanti/indietro: alidada a scatti di 1°; di lato: tamburo
         lascia() {
-          inMano = false; vLevetta = 0;
+          inMano = false; reg.tam = 0; reg.scatto = false;
           const p0 = portaSest.position.clone(), q0 = portaSest.quaternion.clone();
           Mondo.anima(0.5, (k) => { portaSest.position.lerpVectors(p0, restP, k); portaSest.quaternion.slerpQuaternions(q0, restQ, k); });
         },
@@ -950,7 +964,7 @@ const CONFIG = {
         if (allOcchio && !prima) VR.vibra(VR.fonti.find((f) => f.tiene && f.tiene.p.obj === portaSest) || {}, 0.3, 30);
       });
       VR.pannello.lato = 0.5; VR.pannello.ricentra = true;
-      c.poi(() => { togli(); eLeggio.togli(); Nave.esterno.remove(leggio); VR.pannello.lato = 0; VR.pannello.ricentra = true; });
+      c.poi(() => { togli(); eLeggio.togli(); Scenari.ponte.remove(leggio); VR.pannello.lato = 0; VR.pannello.ricentra = true; });
     } else {
       Mondo.camera.add(portaSest);
       portaSest.position.set(0.16, -0.12, -0.5); portaSest.scale.setScalar(0.85); portaSest.rotation.set(0.15, -0.35, 0);
@@ -963,25 +977,37 @@ const CONFIG = {
     const H = Math.asin(sole().y) / RAD; // altezza del centro del Sole nella scena
     const SD = 16 / 60; // semidiametro grafico del Sole (disegno schematico): si appoggia il lembo inferiore
     let lettura = 0, v = 0, tenuta = 0, vetrini = false, tMir = 0;
-    UI.missione(imm() ? 'Prima <b>abbassa i vetrini colorati</b>. Poi prendi il <b>sestante</b> dal leggio e portalo all\'<b>occhio</b>: con la levetta di quella mano muovi l\'alidada (spinta piena) o il tamburo (mezza spinta), finché il <b>lembo inferiore del Sole</b> tocca l\'<b>orizzonte</b>.'
-      : 'Prima <b>abbassa i vetrini colorati</b>. Poi muovi l\'alidada finché il Sole compare a destra, nella metà riflettente, e col tamburo appoggia il suo <b>lembo inferiore</b> sull\'<b>orizzonte</b>.');
+    UI.missione(imm() ? 'Prima <b>abbassa i vetrini colorati</b>. Poi prendi il <b>sestante</b> dal leggio e portalo all\'<b>occhio</b>. Con la levetta di quella mano: <b>avanti e indietro l\'alidada</b>, un grado a scatto, finché il Sole compare a destra; <b>di lato il tamburo</b>, finché il <b>lembo inferiore del Sole</b> tocca l\'<b>orizzonte</b>.'
+      : 'Prima <b>abbassa i vetrini colorati</b>. Poi muovi l\'<b>alidada</b>, un grado a ogni clic, finché il Sole compare a destra, nella metà riflettente; tieni premuto il <b>tamburo</b> per appoggiare il suo <b>lembo inferiore</b> sull\'<b>orizzonte</b>. Da tastiera: ↑ ↓ alidada, ← → tamburo.');
     const testoVetrini = () => vetrini ? '● vetrini abbassati' : '○ vetrini colorati';
+    // tasti: l'alidada a scatti di 1° a ogni pressione; il tamburo scorre finché è premuto, sempre più svelto (come la levetta spinta di più)
+    let tTam = 0;
     const P = UI.comandi([
       { tipo: 'lettura', id: 'hi', titolo: 'lettura', valore: gp(0), sotto: 'altezza istrumentale', solo3d: true }, // su schermo la lettura è nel mirino
       { tipo: 'bottone', id: 'vetrini', testo: testoVetrini() },
       { tipo: 'a capo' },
-      { tipo: 'bottone', id: 'mm', testo: '◀◀ alidada' }, { tipo: 'bottone', id: 'm', testo: '◀ tamburo' },
-      { tipo: 'bottone', id: 'p', testo: 'tamburo ▶' }, { tipo: 'bottone', id: 'pp', testo: 'alidada ▶▶' },
+      { tipo: 'bottone', id: 'mm', testo: '◀ alidada −1°' }, { tipo: 'bottone', id: 'm', testo: '◀ tamburo' },
+      { tipo: 'bottone', id: 'p', testo: 'tamburo ▶' }, { tipo: 'bottone', id: 'pp', testo: 'alidada +1° ▶' },
     ], (id, ev) => {
       if (id === 'vetrini') { if (ev === 'premi') { vetrini = !vetrini; Suono.clic(); P.agg('vetrini', { testo: testoVetrini() }); } return; }
-      const vel = { mm: -6, m: -0.4, p: 0.4, pp: 6 }[id];
-      if (ev === 'premi') v = vel; if (ev === 'lascia') v = 0;
+      if (id === 'mm' || id === 'pp') { if (ev === 'premi') { reg.passi += id === 'pp' ? 1 : -1; Suono.clic(); } return; }
+      if (ev === 'premi') { v = id === 'p' ? 1 : -1; tTam = 0; } if (ev === 'lascia') v = 0;
     });
     c.ascolta(window, 'pointerup', () => { if (!imm()) v = 0; });
+    // tastiera, su schermo: ↑ ↓ alidada a scatti, ← → tamburo finché premuto
+    const tastiera = (e) => {
+      if (imm()) return;
+      if (e.type === 'keydown' && (e.code === 'ArrowUp' || e.code === 'ArrowDown')) { if (!e.repeat) reg.passi += e.code === 'ArrowUp' ? 1 : -1; e.preventDefault(); }
+      if (e.code === 'ArrowLeft' || e.code === 'ArrowRight') { e.preventDefault(); if (e.type === 'keyup') v = 0; else if (!e.repeat) { v = e.code === 'ArrowRight' ? 1 : -1; tTam = 0; } }
+    };
+    c.ascolta(window, 'keydown', tastiera); c.ascolta(window, 'keyup', tastiera);
     const finito = new Promise((ok) => {
       c.frame((dt) => {
         if (tenuta > 1.5) return;
-        lettura = Math.max(0, Math.min(120, lettura + (v + vLevetta) * dt));
+        // tamburo dai tasti: parte piano (3′ al secondo) e in due secondi arriva a 30′ al secondo
+        if (v) tTam += dt;
+        const vTasti = v ? v * Math.min(0.5, 0.05 + tTam * 0.225) : 0;
+        lettura = Math.max(0, Math.min(120, lettura + reg.passi + (vTasti + reg.tam) * dt)); reg.passi = 0;
         if (sest) sest.poni(Math.round(lettura * 60) / 60, vetrini);
         tMir += dt;
         const scarto = (H - SD) - lettura; // gradi fra lembo inferiore riflesso e orizzonte
@@ -990,7 +1016,9 @@ const CONFIG = {
         if (imm() && !allOcchio) { tenuta = 0; UI.stato(inMano ? 'Ora porta il sestante all\'<b>occhio</b>, come un cannocchiale.' : 'Prendi il <b>sestante</b> dal leggio davanti a te.'); return; }
         if (!vetrini) { tenuta = 0; UI.stato(abbaglia ? '<b>Abbaglia!</b> Senza vetrini colorati non si guarda il Sole: abbassali.' : 'Prima di cercare il Sole <b>abbassa i vetrini colorati</b>: proteggono l\'occhio.'); return; }
         if (Math.abs(scarto) < 0.1) { tenuta += dt; UI.stato('<b>Il lembo inferiore tocca l\'orizzonte!</b> Lettura fatta.'); }
-        else { tenuta = 0; UI.stato(scarto > 1 ? 'Il Sole è ancora in alto, fuori dal cannocchiale: <b>alidada ▶▶</b>.' : scarto < -1 ? 'Troppo! Il Sole è sotto l\'orizzonte: <b>◀◀ alidada</b>.' : scarto > 0 ? 'Quasi: il Sole è appena sopra l\'orizzonte. Usa il <b>tamburo</b>.' : 'Quasi: il Sole è appena sotto l\'orizzonte. Usa il <b>tamburo</b>.'); }
+        else { tenuta = 0; const piu = imm() ? 'levetta avanti' : 'alidada +1°', meno = imm() ? 'levetta indietro' : 'alidada −1°';
+          UI.stato(scarto > 1 ? `Il Sole è ancora in alto, fuori dal cannocchiale: alza l'alidada (<b>${piu}</b>).` : scarto < -1 ? `Troppo! Il Sole è sotto l'orizzonte: abbassa l'alidada (<b>${meno}</b>).`
+            : `Quasi: il Sole è appena ${scarto > 0 ? 'sopra' : 'sotto'} l'orizzonte. Ora il <b>tamburo</b>${imm() ? ' (levetta di lato)' : ''}.`); }
         if (tenuta > 1.5) ok();
       });
     });
@@ -1081,7 +1109,7 @@ const CONFIG = {
     Nave.stato.scia = true;
     const p0 = Nave.stato.prora;
     Mondo.anima(6, (k) => { Nave.stato.prora = p0 * (1 - k); Nave.stato.velocita = 2 + 8 * k; }); // prua verso il sole che sorge, a Est
-    if (imm()) await c.attendi(VR.vai(Nave.esterno, PONTE.pos, PONTE.yaw, PONTE.area));
+    if (imm()) await c.attendi(VR.vai(Scenari.ponte, PONTE.pos, PONTE.yaw, PONTE.area));
     else {
       const t0 = Mondo.tempo;
       c.frame(() => {

@@ -98,10 +98,13 @@ const UI = (() => {
       cx.textAlign = 'left';
       bottone('salpa', W / 2 - 220, 450, 440, 130, 'Salpa ⚓', true);
       cx.textAlign = 'center';
-      cx.fillStyle = '#E3C878'; cx.font = '34px Mano, cursive'; cx.fillText('Lavoro realizzato a cura del', W / 2, 620);
-      cx.fillStyle = '#ffffff'; cx.font = '700 38px Atkinson, sans-serif'; cx.fillText('prof. Daniele Palma Esposito', W / 2, 664);
+      cx.strokeStyle = 'rgba(227,200,120,0.5)'; cx.lineWidth = 2;
+      cx.beginPath(); cx.moveTo(150, 610); cx.lineTo(W - 150, 610); cx.moveTo(150, 738); cx.lineTo(W - 150, 738); cx.stroke();
+      cx.fillStyle = '#E3C878'; cx.font = '36px Mano, cursive'; cx.fillText('Esperienza ideata e realizzata a cura del', W / 2, 624);
+      cx.fillStyle = '#ffffff'; cx.font = '700 52px Bitter, serif'; cx.fillText('prof. Daniele Palma Esposito', W / 2, 670);
       cx.fillStyle = 'rgba(216,224,236,0.8)'; cx.font = '26px Atkinson, sans-serif';
       cx.fillText('Levetta sinistra: cammina · destra: gira · grilletto: premi', W / 2, 760);
+      cx.fillText('Tasto A (o X): il pannello torna davanti a te', W / 2, 798);
       cx.textAlign = 'left';
       tastiniAlti(false);
     } else if (sc) {
@@ -122,7 +125,12 @@ const UI = (() => {
       y = 96; // sotto la riga dei tastini
       if (stato.missione) { y = scrivi(stato.missione, 48, y, W - 96, 38, '#EEF2F8'); }
       if (stato.stato) { y = scrivi(stato.stato, 48, y - 6, W - 96, 30, '#D8E0EC'); }
-      if (stato.comandi) disegnaComandi(Math.max(y + 10, 300));
+      if (stato.comandi) y = disegnaComandi(Math.max(y + 10, 300));
+      // piè di pagina: la firma, se c'è posto
+      if (y < H - 52) {
+        cx.textAlign = 'center'; cx.fillStyle = 'rgba(227,200,120,0.75)'; cx.font = '24px Atkinson, sans-serif';
+        cx.fillText('Al comando · a cura del prof. Daniele Palma Esposito', W / 2, H - 46); cx.textAlign = 'left';
+      }
     }
     tex.needsUpdate = true;
   }
@@ -171,6 +179,7 @@ const UI = (() => {
       else fila.push(c);
     }
     svuota();
+    return y;
   }
   function disegnaUno(c, x, y, w, h) {
     if (c.tipo === 'bottone') bottone(c.id, x, y + (h - 110) / 2, w, 110, c.testo, c.oro);
@@ -316,7 +325,7 @@ const UI = (() => {
   async function cartello(n, titolo, motto) {
     Suono.scintilla();
     if (imm()) {
-      VR.mostraScritta([{ testo: String(n).padStart(2, '0'), size: 150, colore: '#E3C878' }, { testo: titolo, size: 130 }, { testo: motto, size: 54, colore: '#E3C878', font: 'Mano, cursive', peso: 400 }], 3.6);
+      VR.mostraScritta([{ testo: String(n).padStart(2, '0'), size: 150, colore: '#E3C878' }, { testo: titolo, size: 130 }, { testo: motto, size: 54, colore: '#E3C878', font: 'Mano, cursive', peso: 400 }, { testo: 'a cura del prof. Daniele Palma Esposito', size: 38, colore: '#D8E0EC', peso: 400, font: 'Atkinson, sans-serif' }], 3.6);
       await dorme(3.2); return;
     }
     $('c-numero').textContent = String(n).padStart(2, '0'); $('c-titolo').textContent = titolo; $('c-motto').textContent = motto;

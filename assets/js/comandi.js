@@ -56,7 +56,8 @@ window.Comandi = (function () {
     const tasti = mano === 'sinistra' ? ['X', 'Y'] : ['A', 'B'];
     [[0.09, -0.02], [0.13, -0.12]].forEach(([ox, oy], i) => {
       const bx = cx + dx * ox * s; const by = cy + oy * s;
-      c.fillStyle = C.carta; tratto(c, 4); c.beginPath(); c.arc(bx, by, 0.034 * s, 0, Math.PI * 2); c.fill(); c.stroke();
+      if (evid === 'tasto' && i === 0) evidenzia(c, () => { c.beginPath(); c.arc(bx, by, 0.034 * s, 0, Math.PI * 2); });
+      else { c.fillStyle = C.carta; tratto(c, 4); c.beginPath(); c.arc(bx, by, 0.034 * s, 0, Math.PI * 2); c.fill(); c.stroke(); }
       c.fillStyle = C.ink2; c.font = `700 ${Math.round(0.04 * s)}px Atkinson, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
       c.fillText(tasti[i], bx, by + 1); c.textAlign = 'left'; c.textBaseline = 'alphabetic';
     });
@@ -226,7 +227,9 @@ window.Comandi = (function () {
       const x = M + j * tw;
       c.fillStyle = j === i ? C.ink : C.carta; c.strokeStyle = C.ink; c.lineWidth = 3;
       c.beginPath(); c.roundRect(x + 4, ty, tw - 8, th, 8); c.fill(); c.stroke();
-      c.fillStyle = j === i ? C.carta : C.ink; c.font = FONT(36, true); c.textAlign = 'center'; c.textBaseline = 'middle';
+      // con tante schede le linguette si stringono: la scritta si rimpicciolisce per starci
+      let fs = 36; c.font = FONT(fs, true); while (fs > 20 && c.measureText(sch.tab).width > tw - 20) { fs -= 2; c.font = FONT(fs, true); }
+      c.fillStyle = j === i ? C.carta : C.ink; c.textAlign = 'center'; c.textBaseline = 'middle';
       c.fillText(sch.tab, x + tw / 2, ty + th / 2 + 2); c.textAlign = 'left'; c.textBaseline = 'alphabetic';
       zone.push({ id: `scheda:${j}`, x, y: ty, w: tw, h: th });
     });

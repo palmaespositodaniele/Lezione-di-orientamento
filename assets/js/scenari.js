@@ -5,6 +5,22 @@ const Scenari = (() => {
   // il tetto della plancia: ci si sta in piedi (plancia scoperta). Coordinate nel sistema di Nave.esterno
   const X0 = -L / 2 + 9, TETTO = D + 18.4;
   const PONTE = { pos: [X0 + 6.5, TETTO, 0], yaw: -Math.PI / 2, area: { x0: X0 + 5, x1: X0 + 13.2, z0: -12, z1: 12 } };
+  /* Il tetto della plancia sta nello scafo (Nave.corpo), che si immerge col carico e sale e scende con le onde.
+     «ponte» è un gruppo in Nave.esterno che ogni fotogramma sta all'altezza vera del tetto (senza rollio né
+     beccheggio, per non dare la nausea nel visore): chi sta in plancia, la ruota, la chiesuola e il leggio ci stanno sopra.
+     Prima erano in Nave.esterno e basta: con la nave carica restavano 7,7 m sopra il tetto. */
+  const ponte = new THREE.Group(); Nave.esterno.add(ponte);
+  const _tetto = new THREE.Vector3();
+  function allineaPonte(dt) {
+    Nave.corpo.updateMatrix();
+    _tetto.set(X0 + 10, TETTO, 0).applyMatrix4(Nave.corpo.matrix); // il punto del tetto, nel sistema di Nave.esterno
+    const y = _tetto.y - TETTO;
+    ponte.position.y = dt == null || Math.abs(y - ponte.position.y) > 1 ? y : ponte.position.y + (y - ponte.position.y) * Math.min(1, dt * 6);
+  }
+  allineaPonte();
+  Mondo.ogniFrame.add((dt) => allineaPonte(dt));
+  // un punto sul tetto (coordinate come in Nave.esterno, altezza vera), nel mondo
+  const sulTetto = (x, y, z) => { allineaPonte(); return ponte.localToWorld(new THREE.Vector3(x, y, z)); };
 
   /* ---------- pontile galleggiante ---------- */
   function pontile(larg, lung) {
@@ -58,7 +74,7 @@ const Scenari = (() => {
   const giroRuota = new THREE.Group(); supportoRuota.add(giroRuota); giroRuota.add(ruota);
   colonna.position.set(X0 + 11.2, TETTO, 0); colonna.rotation.y = -Math.PI / 2; // la ruota guarda verso poppa, cioè verso chi sta al timone
   colonna.visible = false;
-  Nave.esterno.add(colonna);
+  ponte.add(colonna);
 
   // stato della ruota: angolo (rad) da −1,5π a +1,5π; il verso è quello di chi la guarda da poppa
   const timone = { angolo: 0, attiva: false, presa: null };
@@ -102,10 +118,16 @@ const Scenari = (() => {
   /* ---------- chiesuola: la bussola davanti al timone ---------- */
   const chiesuola = new THREE.Group();
   const piede = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.24, 1.12, 16), new THREE.MeshLambertMaterial({ color: '#e8e6df' })); piede.position.y = 0.56; chiesuola.add(piede);
-  const testaChiesuola = new THREE.Object3D(); testaChiesuola.position.y = 1.15; chiesuola.add(testaChiesuola);
+  // sopra la colonnina un piatto tondo su cui poggia la base di legno della bussola (28 × 22 cm nel modello):
+  // prima la base affondava nella colonnina e i suoi spigoli uscivano di lato
+  const piatto = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.19, 0.03, 32), new THREE.MeshLambertMaterial({ color: '#c9c3b6' })); piatto.position.y = 1.135; chiesuola.add(piatto);
+  const testaChiesuola = new THREE.Object3D(); chiesuola.add(testaChiesuola);
+  // s = scala della bussola: il centro della sospensione sta 15 cm (×s) sopra il fondo della base, più un margine per la base inclinata
+  function scalaChiesuola(s) { piatto.scale.set(s, 1, s); testaChiesuola.position.y = 1.15 + 0.165 * s; }
+  scalaChiesuola(1);
   // davanti a destra di chi sta al timone, appena fuori dal cerchio della ruota: si legge abbassando lo sguardo
   chiesuola.position.set(X0 + 11.3, TETTO, 0.78); chiesuola.visible = false;
-  Nave.esterno.add(chiesuola);
+  ponte.add(chiesuola);
 
   /* ---------- mirino del sestante: la vista nel cannocchiale, disegnata su tela ---------- */
   const mirino = document.createElement('canvas'); mirino.width = mirino.height = 512;
@@ -165,5 +187,5 @@ const Scenari = (() => {
   const pianoMirino = new THREE.Mesh(new THREE.CircleGeometry(0.17, 48), new THREE.MeshBasicMaterial({ map: texMirino, transparent: true, depthTest: false, toneMapped: false, fog: false }));
   pianoMirino.renderOrder = 9400; pianoMirino.visible = false;
 
-  return { PONTE, X0, TETTO, pontile, piattaforma, colonna, timone, chiesuola, testaChiesuola, mirino, disegnaMirino, texMirino, pianoMirino };
+  return { PONTE, X0, TETTO, ponte, sulTetto, pontile, piattaforma, colonna, timone, chiesuola, testaChiesuola, scalaChiesuola, mirino, disegnaMirino, texMirino, pianoMirino };
 })();

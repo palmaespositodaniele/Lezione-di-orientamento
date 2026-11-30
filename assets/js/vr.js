@@ -249,24 +249,39 @@ const VR = (() => {
   }
 
   /* ---------- pannello di bordo: segue lo sguardo con calma ---------- */
+  // Resta fermo finché lo sguardo non se ne allontana di poco più di 20°; poi torna davanti, deciso ma
+  // senza scatti. Col tasto A (o X) torna davanti subito.
   const pannello = { obj: null, ricentra: true, dist: 0.85, sotto: 0.28, lato: 0 };
   const _asseY = new THREE.Vector3(0, 1, 0);
   function segui(dt) {
     const o = pannello.obj; if (!o || !o.visible) return;
-    if (o.parent !== rig) rig.add(o);
+    if (o.parent !== rig) { rig.add(o); pannello.ricentra = true; }
     // testa nel sistema del rig
     const q = camera.quaternion, p = camera.position;
-    const av = new THREE.Vector3(0, 0, -1).applyQuaternion(q); av.y = 0; if (av.lengthSq() < 1e-6) av.set(0, 0, -1); av.normalize();
+    const av = new THREE.Vector3(0, 0, -1).applyQuaternion(q); av.y = 0;
+    const dritto = av.length() > 0.4; // guardando quasi dritto in alto o in basso la direzione orizzontale non è affidabile
+    if (av.lengthSq() < 1e-6) av.set(0, 0, -1); av.normalize();
     if (pannello.lato) av.applyAxisAngle(_asseY, pannello.lato); // pannello spostato di lato (positivo = a sinistra)
+    // altezza: sempre un po' sotto gli occhi (non sale e non scende con lo sguardo: coprirebbe
+    // il cielo del sestante e delle stelle, o la bussola guardata dall'alto)
     const dove = p.clone().addScaledVector(av, pannello.dist); dove.y = p.y - pannello.sotto;
-    const attuale = o.position.clone().sub(p); attuale.y = 0; attuale.normalize();
+    const attuale = o.position.clone().sub(p); attuale.y = 0; if (attuale.lengthSq() < 1e-6) attuale.copy(av); attuale.normalize();
     const scarto = Math.acos(Math.max(-1, Math.min(1, attuale.dot(av))));
-    if (pannello.ricentra || scarto > 0.75 || o.position.distanceTo(p) > 2.5) { pannello.ricentra = false; pannello.inViaggio = true; }
-    if (pannello.inViaggio) {
-      o.position.lerp(dove, pannello.ricentra ? 1 : Math.min(1, dt * 3));
-      if (o.position.distanceTo(dove) < 0.02) pannello.inViaggio = false;
+    const subito = pannello.ricentra; pannello.ricentra = false;
+    if (subito || (dritto && scarto > 0.38) || o.position.distanceTo(p) > 1.6) pannello.inViaggio = true;
+    if (subito) o.position.copy(dove);
+    else if (pannello.inViaggio && dritto) {
+      o.position.lerp(dove, Math.min(1, dt * 5));
+      if (o.position.distanceTo(dove) < 0.03) pannello.inViaggio = false;
     } else o.position.y += (dove.y - o.position.y) * Math.min(1, dt * 2);
     o.lookAt(rig.localToWorld(p.clone()));
+  }
+  // tasto A o X (indice 4 del gamepad xr-standard), o pressione della levetta (indice 3): pannello davanti
+  function tastoRichiamo(f) {
+    const b = f.gamepad && f.gamepad.buttons; if (!b) return;
+    const giu = !!((b[4] && b[4].pressed) || (b[3] && b[3].pressed));
+    if (giu && !f.richiamo) { pannello.ricentra = true; vibra(f, 0.2, 40); }
+    f.richiamo = giu;
   }
 
   /* ---------- scritte nello spazio: etichette, cartelli, avvisi ---------- */
@@ -274,7 +289,11 @@ const VR = (() => {
   function spriteTesto(righe, opz) {
     // righe: [{ testo, size, font, colore }]
     const o = Object.assign({ larg: 1024, pad: 24, fondo: null }, opz);
-    const c = tela2d(o.larg, 64), x = c.getContext('2d');
+    let c = tela2d(o.larg, 64), x = c.getContext('2d');
+    // la tela si allarga se una riga non ci sta (altrimenti la scritta verrebbe tagliata)
+    let largo = 0;
+    for (const r of righe) { x.font = `${r.peso || 700} ${r.size}px ${r.font || 'Bitter, Georgia, serif'}`; largo = Math.max(largo, x.measureText(r.testo).width); }
+    if (largo + 2 * o.pad + 20 > o.larg) { c = tela2d(Math.min(2048, Math.ceil(largo + 2 * o.pad + 20)), 64); x = c.getContext('2d'); }
     let h = o.pad; for (const r of righe) h += r.size * 1.2; h += o.pad;
     c.height = Math.ceil(h);
     if (o.fondo) { x.fillStyle = o.fondo; arrotondato(x, 0, 0, c.width, c.height, 28); x.fill(); }
@@ -336,11 +355,15 @@ const VR = (() => {
       // levette (gamepad xr-standard: assi 2 e 3). Solo dei controller veri: sul telefono il dito
       // sullo schermo arriva come un gamepad con la posizione del tocco, e farebbe camminare
       const gp = f.gamepad; if (!gp || f.puntatore !== 'tracked-pointer') continue;
+      tastoRichiamo(f);
       const ax = gp.axes.length >= 4 ? gp.axes[2] : gp.axes[0] || 0, ay = gp.axes.length >= 4 ? gp.axes[3] : gp.axes[1] || 0;
       // finestra dei comandi aperta: la levetta di lato sfoglia le schede e non fa altro
       if (guida.aperta) { if (Math.abs(ax) > 0.7 && f.giraPronto) { guida.sfoglia(Math.sign(ax)); f.giraPronto = false; } if (Math.abs(ax) < 0.3) f.giraPronto = true; continue; }
       // chi tiene un oggetto che usa la levetta (per esempio il sestante) non cammina con quella mano
       if (f.tiene && f.tiene.p.h.levetta) { f.tiene.p.h.levetta(zona(ax), zona(ay), dt, f); continue; }
+      // un oggetto che si regola col polso (il modellino della nave) ferma anche l'altra levetta:
+      // camminare o girarsi mentre lo si ruota sposterebbe la mano rispetto al punto di partenza
+      if (fonti.some((k) => k !== f && k.tiene && k.tiene.p.h.fermaPasso)) { cammina(0, 0, dt); continue; }
       const sola = fonti.filter((k) => k.attivo && k.puntatore === 'tracked-pointer').length === 1;
       if (f.mano === 'left' || sola) cammina(-zona(ay), zona(ax), dt);
       if (f.mano === 'right' && !sola) {
@@ -435,7 +458,9 @@ const VR = (() => {
       { tab: 'Allontanare', titolo: 'Levetta destra, tenendo un oggetto', fig: { tipo: 'alto', mano: 'destra', evid: 'levetta', frecce: { su: 'allontani', giu: 'avvicini' } }, testo: ['Avanti e indietro lo allontani o lo avvicini.', 'Una direzione alla volta: quella in cui la spingi di più, finché non torna al centro.'] },
       { tab: 'Camminare', titolo: 'Levetta sinistra: cammina', fig: { tipo: 'alto', mano: 'sinistra', evid: 'levetta', frecce: { su: 'avanti', giu: 'indietro', sx: '', dx: '' } }, testo: ['Cammini verso dove guardi; di lato vai a sinistra o a destra.', 'Con un solo controller, quello cammina.'] },
       { tab: 'Girarsi', titolo: 'Levetta destra: gira', fig: { tipo: 'alto', mano: 'destra', evid: 'levetta', frecce: { sx: 'giri', dx: 'giri' } }, testo: ['Di lato giri di 30° alla volta, attorno alla testa.'] },
-      { tab: 'Sestante', titolo: 'Il sestante', fig: { tipo: 'alto', mano: 'destra', evid: 'levetta', frecce: { su: 'avanti', giu: 'indietro' } }, testo: ['Mentre tieni il sestante, la levetta della stessa mano lo regola.', 'Spinta a metà muove piano il tamburo; spinta fino in fondo muove veloce l\'alidada.'] },
+      { tab: 'Pannello', titolo: 'Tasto A o X: pannello davanti', fig: { tipo: 'alto', mano: 'destra', evid: 'tasto' }, testo: ['Il pannello di bordo ti segue con calma quando giri la testa.', 'Se lo perdi di vista, premi A (o X sull\'altro controller): torna subito davanti a te.'] },
+      { tab: 'Modellino', titolo: 'Il modellino della nave', fig: { tipo: 'alto', mano: 'destra', evid: 'levetta', frecce: { su: 'beccheggio', giu: 'beccheggio', sx: 'accostata', dx: 'accostata' } }, testo: ['Mentre tieni il modellino, la levetta della stessa mano lo fa accostare (di lato) e beccheggiare (avanti e indietro).', 'Intanto l\'altra levetta non ti fa camminare: resti fermo davanti al modellino.'] },
+      { tab: 'Sestante', titolo: 'Il sestante', fig: { tipo: 'alto', mano: 'destra', evid: 'levetta', frecce: { su: 'alidada +1°', giu: 'alidada −1°', sx: 'tamburo', dx: 'tamburo' } }, testo: ['Prendi il sestante e portalo all\'occhio: compare il mirino. La levetta della mano che lo tiene lo regola.', 'Avanti e indietro: l\'alidada, un grado a ogni spinta (torna al centro fra una e l\'altra).', 'Di lato: il tamburo, più veloce quanto più spingi; appena toccata, pochi decimi di primo.'] },
     ],
   };
   const guida = (() => {
