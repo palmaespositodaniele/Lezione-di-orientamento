@@ -252,15 +252,15 @@ const CONFIG = {
     medaglie.carico = true;
     Suono.ok(); UI.avviso('Carico perfetto!', 'ok');
     UI.pulisci(); marca.togli();
-    const teu = Nave.caricati * 2;
+    const capTEU = Nave.posti.length * 2; // posti da 40′ del disegno, 2 TEU ciascuno
     if (!imm()) Mondo.vola(arr(inNave(-70, 30, 85)), arr(inNave(0, 8, 0)), 3);
     await scopri(c, {
       titolo: 'Il bordo libero',
-      html: `<p>Il <b>bordo libero</b> (<em>freeboard</em>) è la distanza verticale tra il galleggiamento e il ponte stagno più alto. Più la nave si immerge, meno bordo libero resta.</p>
-        <p>Il bordo libero minimo è il livello oltre il quale la nave non può immergersi. Dal 1876, grazie a <b>Samuel Plimsoll</b>, si legge da fuori: è la marca sulla murata.</p>
-        <div class="grande-dato">${teu} TEU a bordo</div>
-        <p>Il traffico dei porti si misura in <b>TEU</b>: l'unità è il container da 20 piedi. Uno da 40 piedi vale 2 TEU.</p>`,
-      fonte: 'Lezioni 13 e 20 (slide 4, 5, 22). Marca ingrandita, nave e carico: disegno schematico.',
+      html: `<p>Il <b>bordo libero</b> (<em>freeboard</em>) è la distanza verticale, a centro nave, tra il galleggiamento e il ponte di bordo libero, il ponte stagno più alto. Varia in maniera inversa rispetto all'immersione: più la nave si immerge, meno bordo libero resta.</p>
+        <p>Il bordo libero minimo è il livello oltre il quale la nave non può immergersi. Dal 1876, grazie a <b>Samuel Plimsoll</b>, una marca sulla murata lo fa verificare da fuori.</p>
+        <div class="grande-dato">${Nave.caricati * 2} TEU a bordo</div>
+        <p>Il <b>TEU</b> (<em>twenty-foot equivalent unit</em>) è l'unità di misura dei container: uno da 20 piedi vale 1 TEU, uno da 40 piedi 2 TEU. Con i TEU si conta il carico (qui ${Nave.caricati} container da 40′), il traffico dei porti e la <b>capacità</b> delle navi: la nave del disegno può portarne ${capTEU}, le portacontainer più grandi superano i 24.000 TEU.</p>`,
+      fonte: 'Lezione 13 (slide 4, 5); lezione 20 (slide 22, 30, 42, 44). Marca ingrandita, nave, carico e capacità della nave: disegno schematico.',
     });
   }
 
@@ -443,7 +443,7 @@ const CONFIG = {
       html: `<p>Il riferimento della nave è una <b>terna cartesiana</b>: <b>x</b> da poppa a prua, <b>y</b> da sinistra a dritta, <b>z</b> dal basso verso l'alto.</p>
         <p>Lungo i tre assi la nave può spostarsi in tre modi e attorno ai tre assi può ruotare in tre modi: sono i <b>sei moti</b>.</p>
         <div class="grande-dato">3 + 3</div>
-        <p>Rotazioni: rollio, beccheggio, imbardata. Traslazioni: avanzo, deriva, sussulto.</p>`,
+        <p>Rotazioni: rollio, beccheggio, accostata (o imbardata). Traslazioni: avanzo, deriva (o scarroccio), sussulto.</p>`,
       fonte: 'Lezione 4 (slide 4, 5). Ampiezze dei moti esagerate: disegno schematico.',
     });
   }
@@ -494,10 +494,10 @@ const CONFIG = {
     UI.pulisci();
     await scopri(c, {
       titolo: 'La cavitazione',
-      html: `<p>L'elica è come una pompa: aspira acqua da prua e la spinge a poppa. Sul <b>dorso</b> della pala la pressione cala; se cala troppo, l'acqua forma bolle di vapore: è la <b>cavitazione</b>.</p>
-        <p>La causa principale è la posizione dell'elica: se è <b>troppo poco immersa</b>, la pressione dell'acqua è bassa. Contano anche l'assetto, il mare mosso e il disegno dell'elica.</p>
-        <p>Le implosioni delle bolle «martellano» le pale: meno efficienza, stress per il motore, erosione dell'elica.</p>`,
-      fonte: 'Lezione 10 (slide 17, 18, 19, 20). Elica, assetto e bolle: disegno schematico.',
+      html: `<p>Nella teoria impulsiva l'elica è come una pompa: aspira acqua da prua e la spinge a poppa. Sul <b>dorso</b> della pala la pressione cala; se cala troppo, l'acqua passa da liquido a vapore: è la <b>cavitazione</b>.</p>
+        <p>La causa principale è la posizione dell'elica: se è <b>troppo poco immersa</b>, la pressione dell'acqua è bassa. Può dipendere dall'immersione, dall'assetto o dal mare mosso; un'altra causa è la costruzione stessa dell'elica.</p>
+        <p>Le implosioni «martellano» le pale: vibrazioni, meno spinta e rendimento, più consumi, stress per il motore e, col tempo, erosione delle pale.</p>`,
+      fonte: 'Lezione 10 (slide 20, 22, 23, 24, 25). Elica, assetto e bolle: disegno schematico.',
     });
     // si risale
     if (imm()) await c.attendi(VR.dissolvi(1, 0.45));
@@ -624,11 +624,11 @@ const CONFIG = {
     const b0 = Nave.stato.barra; Mondo.anima(3, (k) => { Nave.stato.barra = b0 * (1 - k); });
     await scopri(c, {
       titolo: 'Il timone',
-      html: `<p>Il <b>timone</b> è l'organo che consente di variare la prora della nave. La sua pala, a poppavia dell'elica, si ruota dell'<b>angolo di barra</b> (<em>rudder angle</em>).</p>
-        <p>Quando la pala forma un angolo con i filetti fluidi nasce una forza (<em>rudder force</em>) che fa ruotare la nave.</p>
+      html: `<p>Il <b>timone</b> serve a variare la prora della nave: la sua pala, investita dal flusso dell'elica e da quello dovuto al moto della nave, si inclina dell'<b>angolo di barra</b> (<em>rudder angle</em>).</p>
+        <p>Quando la pala forma un angolo con la direzione dei filetti fluidi nasce una forza (<em>rudder force</em>) che fa ruotare la nave intorno al proprio centro di massa.</p>
         <div class="grande-dato">30–35°</div>
-        <p>Sono gli angoli di barra con gli effetti evolutivi massimi. L'effetto è assente a nave ferma e cresce rapidamente con la velocità.</p>`,
-      fonte: 'Lezione 11 (slide 6, 9, 10, 25).',
+        <p>Sono gli angoli di barra con gli effetti evolutivi massimi: l'efficacia cresce con l'angolo di barra fino all'angolo di stallo. L'effetto evolutivo è assente a nave ferma, moderato a bassa velocità e cresce rapidamente con la velocità.</p>`,
+      fonte: 'Lezione 11 (slide 9, 12, 13, 31).',
     });
   }
 
@@ -730,7 +730,7 @@ const CONFIG = {
         <p>La variazione magnetica è V = d + δ. Con Pb = 150°, d = 3,0° E e δ = 3,9° W:</p>
         <div class="grande-dato">Pv = 149,1°</div>
         <p>La <b>sospensione cardanica</b> tiene orizzontale il mortaio della bussola con rollio e beccheggio.</p>`,
-      fonte: 'Lezione 17 (slide 10, 16, 17, 22, 30, 31). Bussola 3D: modello del prof. Daniele Palma Esposito.',
+      fonte: 'Lezione 17 (slide 10, 16, 17, 23, 31, 33). Bussola 3D: modello del prof. Daniele Palma Esposito.',
     });
   }
 
@@ -780,9 +780,9 @@ const CONFIG = {
     UI.pulisci();
     await scopri(c, {
       titolo: 'Le paratie stagne',
-      html: `<p>Lo scafo è diviso in compartimenti dalle <b>paratie</b> (<em>bulkhead</em>): le stive sono separate da paratie trasversali stagne.</p>
-        <p>Le <b>paratie stagne</b> sono cruciali per impedire la propagazione dell'acqua: con una falla si allaga un solo compartimento e la nave resta a galla.</p>`,
-      fonte: 'Lezione 12 (slide 3, 4). Quanto si immerge la nave: disegno schematico, le slide non danno numeri.',
+      html: `<p>Lo scafo è diviso in locali dalle <b>paratie</b> (<em>bulkhead</em>): le stive sono separate da paratie trasversali e, in qualche caso, longitudinali.</p>
+        <p>Le <b>paratie stagne</b> (impermeabili) sono cruciali per impedire la propagazione dell'acqua; quelle non stagne possono essere divisionali. Nella prova, con le paratie stagne l'acqua è rimasta in un solo compartimento.</p>`,
+      fonte: 'Lezione 12 (slide 5, 6). Quanto si immerge la nave: disegno schematico, le slide non danno numeri.',
     });
   }
 
@@ -865,8 +865,8 @@ const CONFIG = {
       titolo: 'La regola di Buys Ballot',
       html: `<p><b>Spalle al vento: bassa a sinistra.</b></p>
         <p>Nell'emisfero nord la bassa pressione si trova a sinistra, un poco in avanti, e l'alta a destra, un poco indietro. Nell'emisfero sud è il contrario.</p>
-        <p>Sulla carta sinottica si individuano alte, basse e fronti: con Buys Ballot si ricava da dove arriverà il tempo.</p>`,
-      fonte: 'Lezione 18 (slide 47, 67). Ciclone e venti: disegno schematico.',
+        <p>In navigazione la regola permette di capire da che parte si trova una depressione e come cambierà il vento. Attorno a un ciclone, da noi, il vento gira in senso antiorario.</p>`,
+      fonte: 'Lezione 18 (slide 47, 49). Ciclone e venti: disegno schematico.',
     });
     if (imm()) await c.attendi(VR.dissolvi(1, 0.45));
   }

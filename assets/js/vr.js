@@ -69,6 +69,8 @@ const VR = (() => {
       raggioMondo() { ctrl.getWorldPosition(_o); ctrl.getWorldQuaternion(_q); _d.set(0, 0, -1).applyQuaternion(_q); return { origine: _o.clone(), dir: _d.clone() }; } };
     ctrl.addEventListener('connected', (e) => {
       f.attivo = true; f.mano = e.data.handedness || ''; f.gamepad = e.data.gamepad || null;
+      // 'tracked-pointer' è un controller (o una mano); 'screen' è il dito sullo schermo del telefono
+      f.puntatore = e.data.targetRayMode || '';
       f.mani = !!e.data.hand; f.conGrip = !!e.data.gripSpace;
       grip.children[0].visible = !f.mani; dito.visible = f.mani;
     });
@@ -88,6 +90,11 @@ const VR = (() => {
     } };
 
   function premi(f) {
+    // col foglio dei comandi aperto, un clic fuori dal foglio lo chiude e basta
+    if (guida.aperta && !schermo) {
+      const r = f.raggioMondo(), h = colpisci(r.origine, r.dir);
+      if (!h || h.b.obj !== guida.m) { guida.chiudi(); return true; }
+    }
     if (afferra(f, false)) return true;
     const r = f.raggioMondo(), h = colpisci(r.origine, r.dir);
     if (h) { f.presa = h.b; h.b.h.premi?.(h, f); return true; }
@@ -136,12 +143,24 @@ const VR = (() => {
     if (h && h.b.presa && !h.b.presa.tenuta) { prendi(h.b.presa, f, h.distance, true); return true; }
     return false;
   }
+  /* Nel visore l'oggetto preso segue lo spostamento della mano e gira su sé stesso col polso:
+     girando la mano non descrive un arco attorno alla mano, quindi non si avvicina e non si allontana.
+     Preso da lontano col raggio, lo spostamento della mano conta di più (fino a 3 volte), per arrivare lontano.
+     La levetta destra, avanti e indietro, lo allontana o lo avvicina */
+  const _ph = new THREE.Vector3(), _qh = new THREE.Quaternion(), _sh = new THREE.Vector3();
   function prendi(p, f, dist, daStringi) {
     if (p.h.puo && !p.h.puo(f)) return;
     if (p.tenuta) molla(p.tenuta); // passa da una mano all'altra
     const mano = posa(f, dist);
     p.obj.updateWorldMatrix(true, false);
     f.tiene = { p, dist, daStringi, offset: mano.clone().invert().multiply(p.obj.matrixWorld) };
+    if (f.tipo === 'vr') {
+      posa(f, null).decompose(_ph, _qh, _sh);
+      const p0 = new THREE.Vector3(), q0 = new THREE.Quaternion(), s0 = new THREE.Vector3();
+      p.obj.matrixWorld.decompose(p0, q0, s0);
+      const d = p0.clone().sub(_ph);
+      f.tiene.libero = { h0: _ph.clone(), d, k: dist == null ? 1 : Math.min(3, Math.max(1, d.length() / 0.5)), qOff: _qh.clone().invert().multiply(q0), s0 };
+    }
     p.tenuta = f;
     p.h.prendi?.(f, mano);
     vibra(f, 0.6, 40);
@@ -153,7 +172,13 @@ const VR = (() => {
   }
   function porta(f) { // ogni fotogramma: l'oggetto segue la mano
     const t = f.tiene, mano = posa(f, t.dist);
-    _M.multiplyMatrices(mano, t.offset);
+    if (t.libero) {
+      const L = t.libero;
+      posa(f, null).decompose(_ph, _qh, _sh);
+      _pm.copy(_ph).sub(L.h0).multiplyScalar(L.k).add(L.h0).add(L.d);
+      _qm.multiplyQuaternions(_qh, L.qOff);
+      _M.compose(_pm, _qm, L.s0);
+    } else _M.multiplyMatrices(mano, t.offset);
     if (t.p.h.muovi) { t.p.h.muovi(_M, f, mano); return; }
     const o = t.p.obj; o.parent.updateWorldMatrix(true, false);
     const loc = o.parent.matrixWorld.clone().invert().multiply(_M);
@@ -308,18 +333,25 @@ const VR = (() => {
       const r = f.raggioMondo(), h = f.tiene || f.vicina ? null : colpisci(r.origine, r.dir);
       f.raggio.scale.z = h ? h.distance : 4; f.punto.visible = !!h; if (h) f.punto.position.copy(h.point);
       if (f.presa) f.presa.h.trascina?.(h && h.b === f.presa ? h : null, f);
-      // levette (gamepad xr-standard: assi 2 e 3)
-      const gp = f.gamepad; if (!gp) continue;
+      // levette (gamepad xr-standard: assi 2 e 3). Solo dei controller veri: sul telefono il dito
+      // sullo schermo arriva come un gamepad con la posizione del tocco, e farebbe camminare
+      const gp = f.gamepad; if (!gp || f.puntatore !== 'tracked-pointer') continue;
       const ax = gp.axes.length >= 4 ? gp.axes[2] : gp.axes[0] || 0, ay = gp.axes.length >= 4 ? gp.axes[3] : gp.axes[1] || 0;
+      // finestra dei comandi aperta: la levetta di lato sfoglia le schede e non fa altro
+      if (guida.aperta) { if (Math.abs(ax) > 0.7 && f.giraPronto) { guida.sfoglia(Math.sign(ax)); f.giraPronto = false; } if (Math.abs(ax) < 0.3) f.giraPronto = true; continue; }
       // chi tiene un oggetto che usa la levetta (per esempio il sestante) non cammina con quella mano
       if (f.tiene && f.tiene.p.h.levetta) { f.tiene.p.h.levetta(zona(ax), zona(ay), dt, f); continue; }
-      const sola = fonti.filter((k) => k.attivo).length === 1;
+      const sola = fonti.filter((k) => k.attivo && k.puntatore === 'tracked-pointer').length === 1;
       if (f.mano === 'left' || sola) cammina(-zona(ay), zona(ax), dt);
       if (f.mano === 'right' && !sola) {
-        if (Math.abs(ax) > 0.7 && f.giraPronto) { gira(ax > 0 ? -1 : 1); f.giraPronto = false; }
-        if (Math.abs(ax) < 0.3) f.giraPronto = true;
+        // una direzione alla volta: girarsi e allontanare l'oggetto non si mescolano
+        const [lx, ly] = unAsse(f, ax, ay);
+        if (Math.abs(lx) > 0.7 && f.giraPronto) { gira(lx > 0 ? -1 : 1); f.giraPronto = false; }
+        if (Math.abs(lx) < 0.3) f.giraPronto = true;
+        if (ly) allontana(f, -ly, dt);
       }
     }
+    leveSchermo(dt);
     if (mouse.presa && !xr && !mouse.tiene) { const r = mouse.raggioMondo(), h = colpisci(r.origine, r.dir); mouse.presa.h.trascina?.(h && h.b === mouse.presa ? h : null, mouse); }
     if (Mondo.modo === 'prova') {
       const a = (tasti.KeyW ? 1 : 0) - (tasti.KeyS ? 1 : 0), d = (tasti.KeyD ? 1 : 0) - (tasti.KeyA ? 1 : 0);
@@ -334,6 +366,125 @@ const VR = (() => {
     }
   });
   const zona = (v) => Math.abs(v) < 0.15 ? 0 : v;
+  // La levetta lavora su un asse alla volta: quello spinto di più, finché non torna al centro
+  function unAsse(f, x, y) {
+    const m = Math.hypot(x, y);
+    if (m < 0.2) { f.asse = null; return [0, 0]; }
+    if (f.asse == null) { if (m < 0.35) return [0, 0]; f.asse = Math.abs(x) > Math.abs(y) ? 0 : 1; }
+    return f.asse === 0 ? [x, 0] : [0, Math.abs(y) < 0.2 ? 0 : y];
+  }
+  // Tenendo un oggetto (senza levetta sua): più in là o più in qua, lungo la linea dalla mano all'oggetto
+  function allontana(f, verso, dt) {
+    const L = f.tiene && f.tiene.libero; if (!L || f.tiene.p.h.levetta) return;
+    const l = L.d.length(); if (l < 1e-4) return;
+    L.d.multiplyScalar(Math.min(6, Math.max(0.1, l + verso * dt * 1.5)) / l);
+  }
+
+  /* ---------- telefono con le camere: levette e tasti disegnati sullo schermo (dom-overlay) ---------- */
+  const ar = document.createElement('div');
+  ar.id = 'comandi-ar'; ar.hidden = true;
+  ar.innerHTML = `<div class="ar-alto"><button type="button" data-ar="guida">Comandi</button><button type="button" class="ar-esci" data-ar="esci">Esci</button></div>
+    <div class="ar-pad" data-pad="s"><span class="ar-nome">Cammina</span><span class="ar-pomo"></span></div>
+    <div class="ar-pad" data-pad="d"><span class="ar-nome">Gira</span><span class="ar-pomo"></span></div>
+    <div class="ar-guida" role="dialog" aria-label="Comandi" hidden></div>`;
+  document.body.appendChild(ar);
+  let schermo = false;
+  const pad = { s: { ax: [0, 0] }, d: { ax: [0, 0], giraPronto: true } };
+  // i tocchi su tasti e levette non diventano anche un «grilletto» nella scena
+  ar.addEventListener('beforexrselect', (e) => { if (e.target !== ar) e.preventDefault(); });
+  ar.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-ar]'); if (!b) return;
+    if (b.dataset.ar === 'guida') guida.apri(); else if (b.dataset.ar === 'esci') esci();
+  });
+  ar.querySelectorAll('.ar-pad').forEach((el) => {
+    const p = pad[el.dataset.pad], pomo = el.querySelector('.ar-pomo');
+    let dito = null;
+    const muovi = (e) => {
+      const r = el.getBoundingClientRect(), R = r.width / 2;
+      let x = (e.clientX - r.left - R) / R, y = (e.clientY - r.top - R) / R;
+      const m = Math.hypot(x, y); if (m > 1) { x /= m; y /= m; }
+      p.ax[0] = x; p.ax[1] = y; pomo.style.transform = `translate(${x * R * 0.6}px, ${y * R * 0.6}px)`;
+    };
+    el.addEventListener('pointerdown', (e) => { dito = e.pointerId; e.preventDefault(); try { el.setPointerCapture(dito); } catch (err) { /* va lo stesso */ } muovi(e); });
+    el.addEventListener('pointermove', (e) => { if (e.pointerId === dito) muovi(e); });
+    const fine = (e) => { if (e.pointerId !== dito) return; dito = null; p.ax[0] = 0; p.ax[1] = 0; pomo.style.transform = ''; };
+    el.addEventListener('pointerup', fine); el.addEventListener('pointercancel', fine);
+  });
+  function leveSchermo(dt) {
+    if (!schermo) return;
+    cammina(-zona(pad.s.ax[1]), zona(pad.s.ax[0]), dt);
+    const x = pad.d.ax[0];
+    if (Math.abs(x) > 0.7 && pad.d.giraPronto) { gira(x > 0 ? -1 : 1); pad.d.giraPronto = false; }
+    if (Math.abs(x) < 0.3) pad.d.giraPronto = true;
+  }
+
+  /* ---------- finestra «Comandi» a schede (comandi.js): telefono e controller ---------- */
+  const SCHEDE = {
+    telefono: [
+      { tab: 'Guardare', titolo: 'Muovi il telefono', fig: { tipo: 'telefono', cosa: 'muovi' }, testo: ['Muovi il telefono per guardarti intorno: la scena resta ferma nella stanza.'] },
+      { tab: 'Toccare', titolo: 'Tocca', fig: { tipo: 'telefono', cosa: 'tocca' }, testo: ['Tocca i tasti del pannello di bordo, le stelle, i compartimenti.'] },
+      { tab: 'Prendere', titolo: 'Prendere un oggetto', fig: { tipo: 'telefono', cosa: 'trascina' }, testo: ['Tocca un oggetto e tieni giù il dito: lo porti trascinando il dito e muovendo il telefono.', 'Lo lasci alzando il dito.'] },
+      { tab: 'Levetta sinistra', titolo: 'Levetta sinistra: cammina', fig: { tipo: 'telefono', cosa: 'levette', lato: 's', frecce: { su: 'avanti', giu: 'indietro', sx: '', dx: '' } }, testo: ['Cammini verso dove guardi; di lato vai a sinistra o a destra.'] },
+      { tab: 'Levetta destra', titolo: 'Levetta destra: gira', fig: { tipo: 'telefono', cosa: 'levette', lato: 'd', frecce: { sx: 'giri', dx: 'giri' } }, testo: ['Spingila di lato: giri di 30° alla volta.'] },
+      { tab: 'Tasti', titolo: 'Comandi ed Esci', fig: { tipo: 'telefono', cosa: 'tasti', tasti: ['Comandi', 'Esci'], acceso: 0 }, testo: ['Comandi riapre questa finestra.', 'Esci torna allo schermo, alla stessa tappa.'] },
+    ],
+    controller: [
+      { tab: 'Grilletto', titolo: 'Grilletto: punta e premi', fig: { tipo: 'lato', evid: 'grilletto', raggio: true, gesto: 'premi' }, testo: ['Punta col raggio i tasti del pannello di bordo, le stelle o i compartimenti e premi il grilletto con l\'indice.'] },
+      { tab: 'Prendere', titolo: 'Prendere e portare', fig: { tipo: 'lato', evid: 'laterale', gesto: 'muovi' }, testo: ['Avvicina la mano a un oggetto che si illumina, o puntalo col raggio, e stringi il tasto laterale (va bene anche il grilletto).', 'Finché stringi, lo porti con la mano.'] },
+      { tab: 'Girare', titolo: 'Girare l\'oggetto', fig: { tipo: 'lato', evid: 'laterale', gesto: 'ruota' }, testo: ['Tenendolo, ruota la mano: l\'oggetto gira su sé stesso, senza avvicinarsi né allontanarsi.'] },
+      { tab: 'Allontanare', titolo: 'Levetta destra, tenendo un oggetto', fig: { tipo: 'alto', mano: 'destra', evid: 'levetta', frecce: { su: 'allontani', giu: 'avvicini' } }, testo: ['Avanti e indietro lo allontani o lo avvicini.', 'Una direzione alla volta: quella in cui la spingi di più, finché non torna al centro.'] },
+      { tab: 'Camminare', titolo: 'Levetta sinistra: cammina', fig: { tipo: 'alto', mano: 'sinistra', evid: 'levetta', frecce: { su: 'avanti', giu: 'indietro', sx: '', dx: '' } }, testo: ['Cammini verso dove guardi; di lato vai a sinistra o a destra.', 'Con un solo controller, quello cammina.'] },
+      { tab: 'Girarsi', titolo: 'Levetta destra: gira', fig: { tipo: 'alto', mano: 'destra', evid: 'levetta', frecce: { sx: 'giri', dx: 'giri' } }, testo: ['Di lato giri di 30° alla volta, attorno alla testa.'] },
+      { tab: 'Sestante', titolo: 'Il sestante', fig: { tipo: 'alto', mano: 'destra', evid: 'levetta', frecce: { su: 'avanti', giu: 'indietro' } }, testo: ['Mentre tieni il sestante, la levetta della stessa mano lo regola.', 'Spinta a metà muove piano il tamburo; spinta fino in fondo muove veloce l\'alidada.'] },
+    ],
+  };
+  const guida = (() => {
+    // nel visore (e nella VR simulata): un foglio davanti agli occhi; col raggio si puntano schede e tasti
+    const cv = document.createElement('canvas'); cv.width = 2000; cv.height = 1150;
+    const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: tex, depthTest: false, depthWrite: false, transparent: true, fog: false, toneMapped: false }));
+    m.renderOrder = 9900; m.visible = false; rig.add(m);
+    const g = { aperta: false, i: 0, zone: [], daMostrare: false };
+    const dom = ar.querySelector('.ar-guida');
+    const finestra = typeof Comandi !== 'undefined' ? Comandi.finestraDOM(dom, { schede: SCHEDE, tipo: 'telefono', chiudi: () => g.chiudi() }) : null;
+    function disegna() {
+      g.i = Math.max(0, Math.min(SCHEDE.controller.length - 1, g.i));
+      const r = Comandi.pannello(cv, SCHEDE.controller, g.i); g.zone = r.zone; tex.needsUpdate = true;
+      m.scale.set(1.1, 1.1 * r.H / r.W, 1);
+    }
+    g.sfoglia = (passo) => { const n = g.i + passo; if (n >= 0 && n < SCHEDE.controller.length) { g.i = n; disegna(); } };
+    g.apri = () => {
+      if (typeof Comandi === 'undefined') return;
+      if (schermo) { dom.hidden = false; finestra.mostra('telefono'); g.aperta = true; return; }
+      g.i = 0; disegna();
+      // a un metro davanti agli occhi, un po' sotto lo sguardo, nel sistema del rig
+      const q = camera.quaternion, p = camera.position;
+      const av = new THREE.Vector3(0, 0, -1).applyQuaternion(q); av.y = 0; if (av.lengthSq() < 1e-6) av.set(0, 0, -1); av.normalize();
+      m.position.copy(p).addScaledVector(av, 1.0); m.position.y = p.y - 0.08;
+      m.lookAt(rig.localToWorld(new THREE.Vector3(p.x, m.position.y, p.z)));
+      m.visible = true; g.aperta = true;
+    };
+    g.chiudi = () => {
+      if (g.aperta) { try { localStorage.setItem('alcomando.guida', '1'); } catch (e) { /* niente */ } }
+      dom.hidden = true; m.visible = false; g.aperta = false;
+    };
+    bersaglio(m, {
+      premi(hit) {
+        const x = hit.uv.x * cv.width, y = (1 - hit.uv.y) * cv.height;
+        const z = g.zone.find((q) => x >= q.x && x <= q.x + q.w && y >= q.y && y <= q.y + q.h);
+        const id = z ? z.id : 'foglio';
+        if (id === 'chiudi') g.chiudi();
+        else if (id === 'prec') g.sfoglia(-1);
+        else if (id === 'succ') g.sfoglia(1);
+        else if (id === 'foglio') { if (g.i === SCHEDE.controller.length - 1) { g.i = 0; disegna(); } else g.sfoglia(1); }
+        else if (id.startsWith('scheda:')) { g.i = Number(id.slice(7)); disegna(); }
+      },
+    });
+    // la prima volta compare da sola, appena si sa dove sono gli occhi
+    Mondo.ogniFrame.add(() => { if (g.daMostrare && camera.position.y > 0.3) { g.daMostrare = false; g.apri(); } });
+    g.m = m;
+    return g;
+  })();
 
   /* ---------- entrare e uscire ---------- */
   async function supportata(tipo = 'immersive-vr') {
@@ -342,16 +493,23 @@ const VR = (() => {
   // conCamere: sessione «immersive-ar», cioè con le camere del visore (passthrough): si vede la stanza vera
   let sessione = null, sessioneAR = false;
   async function entra(alUscire, conCamere) {
-    const s = await navigator.xr.requestSession(conCamere ? 'immersive-ar' : 'immersive-vr', { optionalFeatures: ['local-floor', 'bounded-floor', 'hand-tracking'] });
+    // con le camere sul telefono: levette e tasti disegnati sopra la scena (dom-overlay)
+    const opz = { optionalFeatures: ['local-floor', 'bounded-floor', 'hand-tracking'] };
+    if (conCamere) { opz.optionalFeatures.push('dom-overlay'); opz.domOverlay = { root: ar }; }
+    const s = await navigator.xr.requestSession(conCamere ? 'immersive-ar' : 'immersive-vr', opz);
     await renderer.xr.setSession(s);
     sessione = s; sessioneAR = !!conCamere;
+    schermo = !!s.domOverlayState; ar.hidden = !schermo;
+    // la prima volta la finestra dei comandi compare da sola
+    let vista = false; try { vista = !!localStorage.getItem('alcomando.guida'); } catch (e) { /* niente */ }
+    if (!vista) { if (schermo) guida.apri(); else guida.daMostrare = true; }
     Mondo.modo = 'vr';
     camera.position.set(0, 0, 0); camera.rotation.set(0, 0, 0);
     document.body.classList.add('immersivo');
     // fotogrammi più regolari: se il visore lo permette, 72 Hz fissi (i visori mobili reggono meglio 72 che 90)
     try { if (s.supportedFrameRates && s.updateTargetFrameRate && [...s.supportedFrameRates].includes(72)) s.updateTargetFrameRate(72); } catch (e) { /* facoltativo */ }
     Mondo.camere(sessioneAR); Mondo.leggero(true);
-    s.addEventListener('end', () => { sessione = null; Mondo.camere(false); Mondo.leggero(false); if (alUscire) alUscire(); });
+    s.addEventListener('end', () => { sessione = null; schermo = false; ar.hidden = true; guida.chiudi(); Mondo.camere(false); Mondo.leggero(false); if (alUscire) alUscire(); });
   }
   // esce dal visore (o dalla VR simulata)
   function esci() {
@@ -367,6 +525,9 @@ const VR = (() => {
 
   return {
     dissolvi, posto, vai, bersaglio, afferrabile, molla, vibra, fonti, mouse, pannello, etichetta, spriteTesto, mostraScritta, entra, esci, supportata, avviaProva, arrotondato,
+    guida, SCHEDE, pad, leveSchermo, unAsse, porta, prendi, allontana,
+    comandi: () => guida.apri(),
+    set provaSchermo(si) { schermo = si; ar.hidden = !si; },
     get conCamere() { return sessioneAR; },
     set suVuoto(f) { suVuoto = f; }, set onStringi(f) { onStringi = f; },
     get area() { return area; },

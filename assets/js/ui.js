@@ -130,9 +130,10 @@ const UI = (() => {
   // tastini piccoli in alto a destra: Salta (per il docente), Camere (solo con le camere del visore), Esci dal VR
   function tastiniAlti(conSalta) {
     const lista = [];
-    if (conSalta) lista.push(['salta', 'Salta ›', 150]);
-    lista.push(['esci', 'Esci dal VR', 200]);
-    if (VR.conCamere) lista.push(['camere', Mondo.conCamere ? '◐ Camere: sì' : '◑ Camere: no', 220]);
+    if (conSalta) lista.push(['salta', 'Salta ›', 130]);
+    lista.push(['esci', 'Esci dal VR', 180]);
+    if (VR.conCamere) lista.push(['camere', Mondo.conCamere ? '◐ Camere: sì' : '◑ Camere: no', 210]);
+    lista.push(['comandi', 'Comandi', 150]); // la finestra dei comandi, con i disegni dei tasti
     let x = W - 36;
     for (const [id, testo, w] of lista) {
       x -= w;
@@ -207,6 +208,7 @@ const UI = (() => {
     if (id === 'salpa' && ev === 'clic') { stato.copertina?.salpa(); return; }
     if (id === 'salta' && ev === 'clic') { UI.onSalta?.(); return; }
     if (id === 'esci' && ev === 'clic') { VR.esci(); return; }
+    if (id === 'comandi' && ev === 'clic') { VR.comandi(); return; }
     if (id === 'camere' && ev === 'clic') { Mondo.camere(!Mondo.conCamere); ridisegna(); return; }
     ascoltatore3d && ascoltatore3d(id, ev);
   }

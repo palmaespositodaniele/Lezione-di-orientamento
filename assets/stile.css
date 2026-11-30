@@ -223,3 +223,33 @@ body.immersivo #cartello, body.immersivo #copertina,body.immersivo #avviso, body
 
 /* schermi stretti: comandi più compatti */
 @media (max-width: 900px) { #pannello { gap: 12px; } #pannello .comando { min-width: 0; min-height: 60px; padding: 10px 16px; font-size: 18px; } }
+
+/* ---------- telefono con le camere: tasti e levette sopra la scena (dom-overlay) ---------- */
+[hidden] { display: none !important; }
+#comandi-ar { position: fixed; inset: 0; z-index: 60; color: var(--notte); font-family: 'Atkinson', sans-serif; }
+#comandi-ar button { min-height: 48px; padding: 0 14px; font: 700 17px 'Atkinson', sans-serif; color: var(--nebbia); background: var(--notte); border: 2px solid var(--oro-2); border-radius: 10px; }
+.ar-alto { position: absolute; top: max(12px, env(safe-area-inset-top)); left: 12px; right: 12px; display: flex; gap: 8px; }
+.ar-alto .ar-esci { margin-left: auto; }
+.ar-pad { position: absolute; bottom: max(24px, env(safe-area-inset-bottom)); width: 140px; height: 140px; border-radius: 50%;
+  background: rgba(238, 242, 248, 0.5); border: 3px solid var(--notte); touch-action: none; }
+.ar-pad[data-pad="s"] { left: 20px; }
+.ar-pad[data-pad="d"] { right: 20px; }
+.ar-pomo { position: absolute; left: 39px; top: 39px; width: 56px; height: 56px; border-radius: 50%; background: var(--notte); pointer-events: none; }
+.ar-nome { position: absolute; left: 50%; bottom: 100%; transform: translateX(-50%); margin-bottom: 8px; white-space: nowrap;
+  font: 700 16px 'Atkinson', sans-serif; background: var(--nebbia); padding: 3px 8px; border-radius: 6px; pointer-events: none; }
+/* finestra «Comandi» a schede (comandi.js) */
+.ar-guida { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(calc(100vw - 32px), 520px); max-height: calc(100vh - 32px); overflow: auto;
+  background: #FBFAF4; color: var(--notte); border: 3px solid var(--notte); border-radius: 12px; padding: 18px 20px; font-size: 17px; line-height: 1.35; user-select: text; }
+.cm-testa { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.cm-testa h2 { font: 700 24px 'Bitter', Georgia, serif; margin: 0; }
+.cm-tipo { display: inline-flex; gap: 4px; }
+#comandi-ar .cm-tipo button, #comandi-ar .cm-schede button { min-height: 44px; padding: 0 10px; font-size: 15px; }
+#comandi-ar .cm-tipo button[aria-pressed="false"], #comandi-ar .cm-schede button[aria-selected="false"] { background: #FBFAF4; color: var(--notte); border-color: var(--notte); }
+.cm-schede { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; }
+.cm-schede button { flex: none; }
+.cm-figura { display: block; width: 100%; height: auto; max-height: 36vh; object-fit: contain; margin: 6px 0; border: 2px solid var(--nebbia-2); background: #F1F3F6; }
+.cm-titolo { font: 700 19px 'Atkinson', sans-serif; margin: 6px 0 4px; }
+.cm-testo p { margin: 0 0 6px; }
+.cm-piede { display: flex; gap: 8px; align-items: center; margin-top: 10px; }
+.cm-piede .cm-n { flex: 1; text-align: center; color: var(--ardesia); }
+#comandi-ar .cm-piede button:disabled { opacity: 0.35; }
