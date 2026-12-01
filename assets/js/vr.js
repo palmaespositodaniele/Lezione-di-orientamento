@@ -118,7 +118,8 @@ const VR = (() => {
     const p = { obj, h, tenuta: null };
     prese.add(p);
     const togli = bersaglio(obj, { premi: (hit, f) => { if (!f.tiene) prendi(p, f, hit.distance, false); }, lascia: (f) => molla(f) }, p);
-    return () => { if (p.tenuta) molla(p.tenuta); prese.delete(p); togli(); if (p.evid) p.h.evidenzia?.(false); };
+    const via = () => { if (p.tenuta) molla(p.tenuta); prese.delete(p); togli(); if (p.evid) p.h.evidenzia?.(false); };
+    via.presa = p; return via;
   }
   function posa(f, dist) { // matrice del mondo della mano (o del punto sul raggio a quella distanza)
     if (f.tipo === 'mouse') {
@@ -146,6 +147,8 @@ const VR = (() => {
     if (!daStringi) return false;
     const r = f.raggioMondo(), h = colpisci(r.origine, r.dir);
     if (h && h.b.presa && !h.b.presa.tenuta) { prendi(h.b.presa, f, h.distance, true); return true; }
+    // il pannello di bordo: stringendo il tasto laterale mentre lo si punta, si prende tutto il pannello
+    if (h && h.b.obj === pannello.obj && pannello.presa && !pannello.presa.tenuta) { prendi(pannello.presa, f, h.distance, true); return true; }
     return false;
   }
   /* Nel visore l'oggetto preso segue lo spostamento della mano e gira su sé stesso col polso:
@@ -260,13 +263,38 @@ const VR = (() => {
   /* ---------- pannello di bordo: segue lo sguardo con calma ---------- */
   // Resta fermo finché lo sguardo non se ne allontana di poco più di 20°; poi torna davanti, deciso ma
   // senza scatti. Col tasto A (o X) torna davanti subito.
-  const pannello = { obj: null, ricentra: true, dist: 0.85, sotto: 0.28, lato: 0 };
+  // Si può anche prendere e spostare (maniglia d'oro sotto, tasto laterale puntandolo, o grilletto su un
+  // punto senza tasti): lasciato, resta lì (gira solo per guardarti) finché non premi A/X o cambia tappa.
+  const pannello = { obj: null, ricentra: true, dist: 0.85, sotto: 0.28, lato: 0, fisso: false, tenuto: false, presa: null };
   const _asseY = new THREE.Vector3(0, 1, 0);
+  function creaManiglia(o) {
+    const h = o.geometry.parameters.height, giu = h / 2 + 0.035;
+    const mat = new THREE.MeshBasicMaterial({ color: '#C9A227', depthTest: false, depthWrite: false, fog: false, toneMapped: false });
+    const m = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.032, 0.012), mat);
+    m.position.set(0, -giu, 0); m.renderOrder = 9501; o.add(m);
+    const _w = new THREE.Vector3(), _s = new THREE.Vector3();
+    const via = afferrabile(m, {
+      raggio: 0.07,
+      prendi() { pannello.tenuto = true; pannello.fisso = true; },
+      lascia() { pannello.tenuto = false; },
+      // si sposta tutto il pannello (la maniglia gli sta sotto); l'orientamento lo dà segui(): guarda sempre la testa
+      muovi(M) { _w.setFromMatrixPosition(M); rig.worldToLocal(_w); o.position.copy(_w).sub(_s.set(0, -giu, 0).applyQuaternion(o.quaternion)); },
+      evidenzia(si) { mat.color.set(si ? '#FFE48A' : '#C9A227'); },
+    });
+    pannello.presa = via.presa;
+  }
+  // presa col grilletto su un punto del pannello senza tasti (lo chiama ui.js)
+  function prendiPannello(f, dist) { if (pannello.presa && !f.tiene && !pannello.presa.tenuta) prendi(pannello.presa, f, dist, false); }
   function segui(dt) {
-    const o = pannello.obj; if (!o || !o.visible) return;
+    const o = pannello.obj; if (!o) return;
+    if (!pannello.presa) creaManiglia(o);
+    if (!o.visible) return;
     if (o.parent !== rig) { rig.add(o); pannello.ricentra = true; }
     // testa nel sistema del rig
     const q = camera.quaternion, p = camera.position;
+    if (pannello.tenuto) pannello.ricentra = false;
+    if (pannello.ricentra) pannello.fisso = false;
+    if (pannello.fisso) { o.lookAt(rig.localToWorld(p.clone())); return; }
     const av = new THREE.Vector3(0, 0, -1).applyQuaternion(q); av.y = 0;
     const dritto = av.length() > 0.4; // guardando quasi dritto in alto o in basso la direzione orizzontale non è affidabile
     if (av.lengthSq() < 1e-6) av.set(0, 0, -1); av.normalize();
@@ -470,7 +498,7 @@ const VR = (() => {
       { tab: 'Camminare', titolo: 'Levetta sinistra: cammina', fig: { tipo: 'alto', mano: 'sinistra', evid: 'levetta', frecce: { su: 'avanti', giu: 'indietro', sx: '', dx: '' } }, testo: ['Cammini verso dove guardi; di lato vai a sinistra o a destra.', 'Con un solo controller, quello cammina.'] },
       { tab: 'Girarsi', titolo: 'Levetta destra: gira', fig: { tipo: 'alto', mano: 'destra', evid: 'levetta', frecce: { sx: 'giri', dx: 'giri' } }, testo: ['Di lato giri di 30° alla volta, attorno alla testa.'] },
       { tab: 'Salire', titolo: 'Levetta destra: sali e scendi', fig: { tipo: 'alto', mano: 'destra', evid: 'levetta', frecce: { su: 'sali', giu: 'scendi' } }, testo: ['A mani libere, avanti sali e indietro scendi: fino a 2 m più su o 1 m più giù.', 'Utile se sei seduto o se un oggetto ti resta troppo in alto o in basso. La regolazione resta nelle tappe successive.'] },
-      { tab: 'Pannello', titolo: 'Tasto A o X: pannello davanti', fig: { tipo: 'alto', mano: 'destra', evid: 'tasto' }, testo: ['Il pannello di bordo ti segue con calma quando giri la testa.', 'Se lo perdi di vista, premi A (o X sull\'altro controller): torna subito davanti a te.'] },
+      { tab: 'Pannello', titolo: 'Spostare il pannello; A o X: davanti', fig: { tipo: 'alto', mano: 'destra', evid: 'tasto' }, testo: ['Il pannello di bordo ti segue con calma quando giri la testa.', 'Se ti copre qualcosa, prendilo per la maniglia d\'oro sotto (o col grilletto su un punto senza tasti, o col tasto laterale) e lascialo dove vuoi: resta lì.', 'Premi A (o X sull\'altro controller): torna subito davanti a te.'] },
       { tab: 'Modellino', titolo: 'Il modellino della nave', fig: { tipo: 'alto', mano: 'destra', evid: 'levetta', frecce: { su: 'beccheggio', giu: 'beccheggio', sx: 'accostata', dx: 'accostata' } }, testo: ['Mentre tieni il modellino, la levetta della stessa mano lo fa accostare (di lato) e beccheggiare (avanti e indietro).', 'Intanto l\'altra levetta non ti fa camminare: resti fermo davanti al modellino.'] },
       { tab: 'Sestante', titolo: 'Il sestante', fig: { tipo: 'alto', mano: 'destra', evid: 'levetta', frecce: { su: 'alidada su', giu: 'alidada giù', sx: 'tamburo', dx: 'tamburo' } }, testo: ['Prendi il sestante e portalo all\'occhio: compare il mirino. La levetta della mano che lo tiene lo regola.', 'Avanti e indietro: l\'alidada scorre finché la tieni spinta, sempre più svelta; a ogni grado senti un piccolo tocco.', 'Di lato: il tamburo, più veloce quanto più spingi; appena toccata, pochi decimi di primo.'] },
     ],
@@ -561,7 +589,7 @@ const VR = (() => {
   }
 
   return {
-    dissolvi, posto, vai, bersaglio, afferrabile, molla, vibra, fonti, mouse, pannello, etichetta, spriteTesto, mostraScritta, entra, esci, supportata, avviaProva, arrotondato,
+    dissolvi, posto, vai, bersaglio, afferrabile, molla, prendiPannello, vibra, fonti, mouse, pannello, etichetta, spriteTesto, mostraScritta, entra, esci, supportata, avviaProva, arrotondato,
     guida, SCHEDE, pad, leveSchermo, unAsse, porta, prendi, allontana,
     comandi: () => guida.apri(),
     set provaSchermo(si) { schermo = si; ar.hidden = !si; },

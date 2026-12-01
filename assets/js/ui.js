@@ -104,7 +104,7 @@ const UI = (() => {
       cx.fillStyle = '#ffffff'; cx.font = '700 52px Bitter, serif'; cx.fillText('prof. Daniele Palma Esposito', W / 2, 670);
       cx.fillStyle = 'rgba(216,224,236,0.8)'; cx.font = '26px Atkinson, sans-serif';
       cx.fillText('Levetta sinistra: cammina · destra: di lato gira, avanti/indietro sali e scendi', W / 2, 760);
-      cx.fillText('Grilletto: premi · tasto A (o X): il pannello torna davanti a te', W / 2, 798);
+      cx.fillText('Grilletto: premi · maniglia d\'oro: sposti il pannello · A (o X): torna davanti', W / 2, 798);
       cx.textAlign = 'left';
       tastiniAlti(false);
     } else if (sc) {
@@ -208,8 +208,10 @@ const UI = (() => {
     return r ? r.id : null;
   }
   VR.bersaglio(piano, {
-    premi(hit) { const id = idDa(hit); if (!id) return; premuto = id; sporco = true; tRidisegno = 0; Suono.clic(); emetti(id, 'premi'); },
-    lascia() { const id = premuto; premuto = null; sporco = true; tRidisegno = 0; if (id) { emetti(id, 'lascia'); emetti(id, 'clic'); } },
+    // grilletto su un punto senza tasti (o sulla maniglia d'oro): si prende il pannello e lo si sposta
+    premi(hit, f) { const id = hit.object === piano ? idDa(hit) : null; if (!id) { if (f) VR.prendiPannello(f, hit.distance); return; } premuto = id; sporco = true; tRidisegno = 0; Suono.clic(); emetti(id, 'premi'); },
+    lascia(f) { if (f && f.tiene && f.tiene.p === VR.pannello.presa) VR.molla(f);
+      const id = premuto; premuto = null; sporco = true; tRidisegno = 0; if (id) { emetti(id, 'lascia'); emetti(id, 'clic'); } },
   });
   let ascoltatore3d = null;
   function emetti(id, ev) {
