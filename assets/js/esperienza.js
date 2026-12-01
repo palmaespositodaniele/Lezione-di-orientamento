@@ -116,6 +116,74 @@ const CONFIG = {
   // scheda finale di ogni tappa
   async function scopri(c, o) { await c.attendi(UI.scheda(o)); }
 
+  /* Prima di ogni attività una spiegazione: che cosa si fa e con quali comandi. L'attività parte solo quando si preme
+     «Pronto». Richiesta del docente (1/12/2026): prima l'attività cominciava subito dopo il cartello della tappa.
+     Testi presi dalle missioni delle tappe; niente contenuti nuovi */
+  const PRIMA = {
+    carico: {
+      titolo: 'Carica la nave',
+      cosa: 'Imbarca container finché lo scafo scende <b>fino alla marca</b> di bordo libero: non oltre. Sul pannello c\'è la misura del bordo libero.',
+      schermo: 'Tieni premuto <b>CARICA</b>; con <b>Scarica</b> togli qualche container se hai esagerato.',
+      vr: 'Prendi un <b>container</b> dalla pila a destra (avvicina la mano e stringi il tasto laterale o il grilletto) e portalo al <b>gancio della gru</b>: ogni viaggio imbarca un carico. Per rifinire usa i tasti del pannello.',
+    },
+    moti: {
+      titolo: 'I sei moti',
+      cosa: 'La nave può ruotare attorno a tre assi e spostarsi lungo gli stessi tre: <b>sei moti</b>. Provali tutti.',
+      schermo: 'Premi i sei tasti del pannello, uno alla volta, e guarda la nave.',
+      vr: 'Davanti a te c\'è il <b>modellino</b>: prendilo e inclinalo, giralo, spostalo. Mentre lo tieni, la levetta di quella mano lo fa accostare e beccheggiare, e l\'altra levetta non ti fa camminare. La nave vera imita il modellino.',
+    },
+    elica: {
+      titolo: 'L\'elica',
+      cosa: 'Sei sott\'acqua, vicino all\'elica. Alleggerisci la poppa finché l\'elica sale verso la superficie e guarda che cosa succede.',
+      schermo: 'Tieni premuto <b>alleggerisci poppa</b>; l\'altro tasto la riappesantisce.',
+      vr: 'Punta i tasti del pannello e tieni premuto il grilletto su <b>alleggerisci poppa</b>.',
+    },
+    timone: {
+      titolo: 'Governare',
+      cosa: 'La nave parte. Dovrai passare tra <b>tre coppie di boe</b>, rossa e verde: un fascio di luce e la scritta «boa» ti indicano quella giusta.',
+      schermo: 'Gira la <b>ruota</b> del pannello trascinandola, oppure usa le frecce ← →. Doppio clic sulla ruota: barra al centro.',
+      vr: 'Sei in plancia, al timone. Afferra la <b>ruota</b> (grilletto, tasto laterale o pizzico) e girala, anche a due mani; da lontano basta il raggio. Il pannello sta a sinistra.',
+    },
+    bussola: {
+      titolo: 'La bussola',
+      cosa: () => `Porta la nave su <b>prora bussola ${PB_META}°</b>, letta sulla rosa sotto la linea di fede, e tienila qualche secondo.`, // PB_META è dichiarata più avanti
+      schermo: 'Governa con la ruota del pannello o con le frecce ← →.',
+      vr: 'La bussola è <b>davanti a destra</b>: abbassa lo sguardo. Sopra c\'è una lente con la rosa ingrandita. Governa con la ruota, come nella tappa prima.',
+    },
+    falla: {
+      titolo: 'La falla',
+      cosa: 'Lo scafo diventa trasparente: le <b>paratie stagne</b> sono in oro. Aprirai una falla in una stiva e vedrai che cosa fa l\'acqua, con e senza paratie stagne.',
+      schermo: 'Tocca una <b>stiva</b> per aprire la falla.',
+      vr: 'Punta una <b>stiva</b> col raggio e premi il grilletto.',
+    },
+    tempo: {
+      titolo: 'Il tempo',
+      cosa: 'Arriva una tempesta. Il vento ti soffia alle spalle: dovrai dire, con la regola di <b>Buys Ballot</b>, dove si trova la <b>bassa pressione</b>.',
+      schermo: 'Scegli la risposta sul pannello.',
+      vr: 'Punta la risposta sul pannello e premi il grilletto.',
+    },
+    sestante: {
+      titolo: 'Il sestante',
+      cosa: 'Misurerai l\'<b>altezza del Sole</b>. Prima abbassa i <b>vetrini colorati</b>; poi muovi l\'alidada finché il Sole compare nella metà riflettente, e il tamburo finché il suo <b>lembo inferiore</b> tocca l\'orizzonte.',
+      schermo: 'Tasti del pannello: alidada ±1° a ogni clic, tamburo finché lo tieni premuto. Da tastiera: ↑ ↓ alidada, ← → tamburo.',
+      vr: 'Il sestante è sul <b>leggio</b> davanti a te: prendilo e portalo all\'<b>occhio</b>, compare il mirino. Con la levetta di quella mano: avanti e indietro l\'alidada, che scorre finché la tieni spinta (sempre più svelta), di lato il tamburo.',
+    },
+    stelle: {
+      titolo: 'Le stelle',
+      cosa: 'È notte e il cielo gira. <b>Una sola stella resta ferma</b>: trovala. Se tardi, compare un aiuto.',
+      schermo: 'Guarda le scie delle stelle e tocca quella ferma.',
+      vr: 'Guarda verso prua, a Nord, in alto. Punta la stella ferma e premi il grilletto.',
+    },
+  };
+  async function prima(c, id) {
+    const p = PRIMA[id]; if (!p) return;
+    const comandi = imm() ? p.vr : p.schermo;
+    await c.attendi(UI.scheda({
+      etichetta: 'Prima di cominciare', titolo: p.titolo, bottone: 'Pronto: comincia ›',
+      html: `<p>${typeof p.cosa === 'function' ? p.cosa() : p.cosa}</p><p><b>Come:</b> ${comandi}</p>` + (imm() ? '<p>Se perdi il pannello, premi <b>A</b> (o X). Tutti i comandi: tasto «Comandi».</p>' : ''),
+    }));
+  }
+
   /* ================= copertina ================= */
   Mondo.inquadra([-150, 9, 120], [40, 60, -200]);
   Cielo.U.uOpac.value = 1; Cielo.velocita = 0.02; Cielo.lst = 4.4;
@@ -210,6 +278,7 @@ const CONFIG = {
     pontile.visible = true; c.poi(() => { pontile.visible = false; });
     await vai(c, { schermo: [arr(inNave(-34, 22, 64)), arr(inNave(2, 7, 0)), 6, 60], vr: sulPontile() });
     await c.attendi(UI.cartello(1, 'Galleggiare', 'Una nave vuota non porta niente a nessuno'));
+    await prima(c, 'carico');
 
     UI.missione(imm() ? 'Prendi un <b>container</b> dalla pila a destra e portalo al <b>gancio della gru</b>: ogni viaggio imbarca un carico. Arriva <b>fino alla marca</b> di bordo libero, non oltre. Per rifinire c\'è il pannello.'
       : 'Carica la nave <b>fino alla marca</b> di bordo libero. Non oltre.');
@@ -410,6 +479,7 @@ const CONFIG = {
     ];
     c.poi(() => eti.forEach((e) => e.togli()));
     await c.attendi(UI.cartello(2, 'I sei moti', 'Tre assi, sei modi di muoversi'));
+    await prima(c, 'moti');
 
     const DESCR = {
       rollio: ['x', 'Rollio: rotazione attorno all\'asse <b>x</b>, l\'inclinazione da un lato all\'altro.'],
@@ -468,6 +538,7 @@ const CONFIG = {
     segui(c, () => ({ p: inNave(Nave.XE - 7, -6.5, 15), g: Nave.elica.getWorldPosition(new THREE.Vector3()) }), 2);
     Mondo.anima(3, (k) => { Nave.stato.giri = 1.3 * k; });
     await c.attendi(UI.cartello(3, "L'elica", 'Sotto il pelo dell\'acqua'));
+    await prima(c, 'elica');
 
     UI.missione('L\'elica spinge la nave. <b>Alleggerisci la poppa</b> finché l\'elica sale verso la superficie: che cosa succede?');
     let su = false, giu = false, tempo = 0, ok;
@@ -557,6 +628,7 @@ const CONFIG = {
     await vai(c, { schermo: [arr(inNave(-150, 50, 0)), arr(inNave(90, -6, 0)), 4, 50], vr: alTimone() });
     segui(c, dietro(150, 50, 90, -6));
     await c.attendi(UI.cartello(4, 'Governare', 'La rotta la decidi tu'));
+    await prima(c, 'timone');
 
     // boe: tre porte da attraversare (rossa a sinistra, verde a dritta)
     const porte = [];
@@ -703,6 +775,7 @@ const CONFIG = {
       bussola.poni(pv(), V); bussola.frame(dt);
     });
     await c.attendi(UI.cartello(5, 'La bussola', 'Il nord della bussola non è il nord vero'));
+    await prima(c, 'bussola');
 
     UI.missione(`Porta la nave su <b>prora bussola ${PB_META}°</b>: leggila sulla rosa, sotto la linea di fede, e tienila per qualche secondo.`
       + (imm() ? ' La bussola è <b>davanti a destra</b>, abbassa lo sguardo; sopra c\'è una lente con la rosa ingrandita.' : ''));
@@ -752,6 +825,7 @@ const CONFIG = {
     Nave.modoFantasma(true); Mondo.anima(1.5, (k) => Mondo.vetro(k));
     c.poi(() => { Mondo.vetro(0); Nave.ripara(); Nave.modoFantasma(false); Nave.stato.sommergi = 0; Nave.matParatia.opacity = 0.55; Nave.falla.stagne = true; });
     await c.attendi(UI.cartello(6, 'La falla', 'Una nave è fatta di stanze stagne'));
+    await prima(c, 'falla');
 
     // 1) una falla con le paratie stagne
     UI.missione('Lo scafo è trasparente: le <b>paratie stagne</b> sono in oro. ' + (imm() ? 'Punta una <b>stiva</b> e premi il grilletto' : 'Tocca una <b>stiva</b>') + ': apri una falla.');
@@ -821,6 +895,7 @@ const CONFIG = {
     let prossimo = 3;
     c.frame((dt) => { prossimo -= dt; if (prossimo < 0) { prossimo = 5 + Math.random() * 6; lampo(); } });
     await c.attendi(UI.cartello(7, 'Il tempo', 'Il mare cambia umore in fretta'));
+    await prima(c, 'tempo');
 
     UI.missione('Il vento ti soffia <b>alle spalle</b>. Per la regola di Buys Ballot, dove si trova la <b>bassa pressione</b>?');
     const vEt = UI.etichetta('vento ⟶ ⟶', () => { const [x, z] = Nave.puntoMondo(imm() ? -45 : -20, imm() ? 0 : 0); return new THREE.Vector3(x, imm() ? Scenari.TETTO + 8 : 38, z); }, { mano: true });
@@ -925,12 +1000,20 @@ const CONFIG = {
     // nel visore il sestante sta su un leggio: si prende con la mano e si porta all'occhio; la levetta di quella mano muove l'alidada
     let inMano = false, allOcchio = false;
     /* Regolazione come nel libro di astronomia (esperienza 7), con la levetta della mano che tiene il sestante:
-       avanti/indietro = alidada a scatti di 1° (la levetta torna al centro fra uno scatto e l'altro);
+       avanti/indietro = alidada continua finché la levetta resta spinta: più veloce quanto più si spinge e quanto più
+       a lungo la si tiene (da 2°/s a 15°/s in un secondo e mezzo), con un tocco di vibrazione a ogni grado.
+       Prima andava a scatti di 1° e bisognava spingere molte volte (segnalazione del docente, 1/12/2026);
        di lato = tamburo, continuo, più veloce quanto più si spinge (a fondo 30′ al secondo, appena toccata pochi decimi di primo) */
-    const reg = { passi: 0, tam: 0, scatto: false };
+    const reg = { passi: 0, tam: 0, ali: 0, tAli: 0, accAli: 0 };
+    const velAlidada = (ay, dt, r) => { // gradi al secondo; r tiene il tempo di spinta
+      if (Math.abs(ay) < 0.2) { r.tAli = 0; return 0; }
+      r.tAli += dt;
+      return -Math.sign(ay) * Math.abs(ay) ** 2 * (2 + 13 * Math.min(1, r.tAli / 1.5));
+    };
     function levaSestante(ax, ay, dt, f) {
-      if (Math.abs(ay) > 0.6 && !reg.scatto) { reg.scatto = true; reg.passi += ay < 0 ? 1 : -1; VR.vibra(f || {}, 0.35, 25); }
-      else if (Math.abs(ay) < 0.3) reg.scatto = false;
+      reg.ali = velAlidada(ay, dt, reg);
+      reg.accAli += reg.ali * dt;
+      if (Math.abs(reg.accAli) >= 1) { reg.accAli -= Math.sign(reg.accAli); VR.vibra(f || {}, 0.2, 12); } // un tocco a ogni grado
       reg.tam = Math.abs(ax) > 0.15 ? Math.sign(ax) * Math.abs(ax) ** 3 * 0.5 : 0; // gradi al secondo
     }
     if (imm()) {
@@ -949,9 +1032,9 @@ const CONFIG = {
       const togli = VR.afferrabile(portaSest, {
         raggio: 0.16,
         prendi() { inMano = true; Suono.clic(); },
-        levetta: levaSestante, // avanti/indietro: alidada a scatti di 1°; di lato: tamburo
+        levetta: levaSestante, // avanti/indietro: alidada continua; di lato: tamburo
         lascia() {
-          inMano = false; reg.tam = 0; reg.scatto = false;
+          inMano = false; reg.tam = 0; reg.ali = 0; reg.tAli = 0;
           const p0 = portaSest.position.clone(), q0 = portaSest.quaternion.clone();
           Mondo.anima(0.5, (k) => { portaSest.position.lerpVectors(p0, restP, k); portaSest.quaternion.slerpQuaternions(q0, restQ, k); });
         },
@@ -973,11 +1056,12 @@ const CONFIG = {
     }
     c.poi(() => { Mondo.camera.remove(mir); mir.visible = false; });
     await c.attendi(UI.cartello(8, 'Il sestante', 'Misurare il cielo con due specchi'));
+    await prima(c, 'sestante');
 
     const H = Math.asin(sole().y) / RAD; // altezza del centro del Sole nella scena
     const SD = 16 / 60; // semidiametro grafico del Sole (disegno schematico): si appoggia il lembo inferiore
     let lettura = 0, v = 0, tenuta = 0, vetrini = false, tMir = 0;
-    UI.missione(imm() ? 'Prima <b>abbassa i vetrini colorati</b>. Poi prendi il <b>sestante</b> dal leggio e portalo all\'<b>occhio</b>. Con la levetta di quella mano: <b>avanti e indietro l\'alidada</b>, un grado a scatto, finché il Sole compare a destra; <b>di lato il tamburo</b>, finché il <b>lembo inferiore del Sole</b> tocca l\'<b>orizzonte</b>.'
+    UI.missione(imm() ? 'Prima <b>abbassa i vetrini colorati</b>. Poi prendi il <b>sestante</b> dal leggio e portalo all\'<b>occhio</b>. Con la levetta di quella mano: <b>avanti e indietro l\'alidada</b>, tenendola spinta, finché il Sole compare a destra; <b>di lato il tamburo</b>, finché il <b>lembo inferiore del Sole</b> tocca l\'<b>orizzonte</b>.'
       : 'Prima <b>abbassa i vetrini colorati</b>. Poi muovi l\'<b>alidada</b>, un grado a ogni clic, finché il Sole compare a destra, nella metà riflettente; tieni premuto il <b>tamburo</b> per appoggiare il suo <b>lembo inferiore</b> sull\'<b>orizzonte</b>. Da tastiera: ↑ ↓ alidada, ← → tamburo.');
     const testoVetrini = () => vetrini ? '● vetrini abbassati' : '○ vetrini colorati';
     // tasti: l'alidada a scatti di 1° a ogni pressione; il tamburo scorre finché è premuto, sempre più svelto (come la levetta spinta di più)
@@ -1007,7 +1091,7 @@ const CONFIG = {
         // tamburo dai tasti: parte piano (3′ al secondo) e in due secondi arriva a 30′ al secondo
         if (v) tTam += dt;
         const vTasti = v ? v * Math.min(0.5, 0.05 + tTam * 0.225) : 0;
-        lettura = Math.max(0, Math.min(120, lettura + reg.passi + (vTasti + reg.tam) * dt)); reg.passi = 0;
+        lettura = Math.max(0, Math.min(120, lettura + reg.passi + (vTasti + reg.tam + reg.ali) * dt)); reg.passi = 0;
         if (sest) sest.poni(Math.round(lettura * 60) / 60, vetrini);
         tMir += dt;
         const scarto = (H - SD) - lettura; // gradi fra lembo inferiore riflesso e orizzonte
@@ -1054,6 +1138,7 @@ const CONFIG = {
     }
     Mondo.anima(3, (k) => { Cielo.U.uOpac.value = k; });
     await c.attendi(UI.cartello(9, 'Le stelle', 'Di notte, senza GPS, il cielo è una mappa'));
+    await prima(c, 'stelle');
 
     UI.missione(imm() ? 'Guarda verso prua, a Nord, in alto. Il cielo gira: <b>una sola stella resta ferma</b>. Puntala e premi il grilletto.' : 'Il cielo gira, guarda le scie. <b>Una sola stella resta ferma</b>: toccala.');
     Cielo.avviaScia();

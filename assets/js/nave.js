@@ -97,14 +97,17 @@ const Nave = (() => {
     const plancia = new THREE.Mesh(new THREE.BoxGeometry(9, 3, B + 3), [conF(B + 3, 3, 1), bianco, bianco, bianco, conF(9, 3, 1), conF(9, 3, 1)]);
     plancia.position.set(x0 + 9, D + 16.5, 0); g.add(plancia);
     const tetto = new THREE.Mesh(new THREE.BoxGeometry(9.6, 0.4, B + 3.6), bianco); tetto.position.set(x0 + 9, D + 18.2, 0); g.add(tetto);
-    const albero = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.35, 8, 8), bianco); albero.position.set(x0 + 8, D + 22, 0); g.add(albero);
-    const radar = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.4, 5), new THREE.MeshLambertMaterial({ color: '#2a3442' })); radar.position.set(x0 + 8, D + 24.5, 0); g.add(radar);
+    // albero e radar a poppa del tetto della plancia: prima stavano a x0 + 8, un metro e mezzo davanti a chi si trova
+    // sul tetto (dove si sta nel visore dalla tappa 4) e coprivano la vista verso prua
+    const XA = x0 + 4.8;
+    const albero = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.35, 8, 8), bianco); albero.position.set(XA, D + 22, 0); g.add(albero);
+    const radar = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.4, 5), new THREE.MeshLambertMaterial({ color: '#2a3442' })); radar.position.set(XA, D + 24.5, 0); g.add(radar);
     g.userData.radar = radar;
     const fum = new THREE.Mesh(new THREE.BoxGeometry(5, 9, 6), new THREE.MeshLambertMaterial({ color: '#0b2545' })); fum.position.set(x0 - 1.5, D + 16, 0); g.add(fum);
     const fascia = new THREE.Mesh(new THREE.BoxGeometry(5.1, 1.6, 6.1), new THREE.MeshLambertMaterial({ color: '#c9a227' })); fascia.position.set(x0 - 1.5, D + 18.2, 0); g.add(fascia);
     // fanali di via: rosso a sinistra, verde a dritta, bianco in testa d'albero
-    const fan = (col, z, y) => { const s = new THREE.Mesh(new THREE.SphereGeometry(0.55, 10, 8), new THREE.MeshBasicMaterial({ color: col })); s.position.set(x0 + 11, y, z); g.add(s); return s; };
-    fan('#ff3b30', -(B / 2 + 1.4), D + 17.2); fan('#2bff7a', B / 2 + 1.4, D + 17.2); fan('#ffffff', 0, D + 26.2);
+    const fan = (col, z, y, x) => { const s = new THREE.Mesh(new THREE.SphereGeometry(0.55, 10, 8), new THREE.MeshBasicMaterial({ color: col })); s.position.set(x ?? x0 + 11, y, z); g.add(s); return s; };
+    fan('#ff3b30', -(B / 2 + 1.4), D + 17.2); fan('#2bff7a', B / 2 + 1.4, D + 17.2); fan('#ffffff', 0, D + 26.2, XA); // il bianco in testa d'albero
     // albero di prua
     const ap = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.3, 9, 8), bianco); ap.position.set(L / 2 - 9, D + 2.6 + 4.5, 0); g.add(ap);
     const fp = new THREE.Mesh(new THREE.SphereGeometry(0.5, 10, 8), new THREE.MeshBasicMaterial({ color: '#ffffff' })); fp.position.set(L / 2 - 9, D + 2.6 + 9.2, 0); g.add(fp);

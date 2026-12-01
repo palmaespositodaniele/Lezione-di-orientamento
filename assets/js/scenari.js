@@ -4,7 +4,7 @@ const Scenari = (() => {
   const L = Nave.L, B = Nave.B, D = Nave.D;
   // il tetto della plancia: ci si sta in piedi (plancia scoperta). Coordinate nel sistema di Nave.esterno
   const X0 = -L / 2 + 9, TETTO = D + 18.4;
-  const PONTE = { pos: [X0 + 6.5, TETTO, 0], yaw: -Math.PI / 2, area: { x0: X0 + 5, x1: X0 + 13.2, z0: -12, z1: 12 } };
+  const PONTE = { pos: [X0 + 6.5, TETTO, 0], yaw: -Math.PI / 2, area: { x0: X0 + 5.6, x1: X0 + 13.2, z0: -12, z1: 12 } }; // l'albero col radar sta a X0 + 4,8 (nave.js)
   /* Il tetto della plancia sta nello scafo (Nave.corpo), che si immerge col carico e sale e scende con le onde.
      «ponte» è un gruppo in Nave.esterno che ogni fotogramma sta all'altezza vera del tetto (senza rollio né
      beccheggio, per non dare la nausea nel visore): chi sta in plancia, la ruota, la chiesuola e il leggio ci stanno sopra.

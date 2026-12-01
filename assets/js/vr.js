@@ -1,9 +1,10 @@
 ﻿/* Realtà virtuale (WebXR) e puntamento comune a mouse e controller.
    - Il rig porta la camera: nel visore è il punto dove stanno i piedi; si mette su una nave, un pontile o in cielo con VR.posto().
-   - Levetta sinistra: si cammina verso dove si guarda; levetta destra di lato: rotazione a scatti di 30°.
+   - Levetta sinistra: si cammina verso dove si guarda; levetta destra di lato: rotazione a scatti di 30°;
+     levetta destra avanti/indietro a mani libere: si sale o si scende (da −1 a +2 m).
    - Grilletto: si preme quello che il raggio tocca (pannello di bordo, stelle, compartimenti, ruota del timone).
    - Prese: grilletto, pulsante laterale o pizzico (mani senza controller) prendono gli oggetti vicini alla mano; si portano e si lasciano.
-   - index.html#vr apre la «VR simulata» sullo schermo: trascina per guardarti intorno, WASD per camminare, Q/E per girare. */
+   - index.html#vr apre la «VR simulata» sullo schermo: trascina per guardarti intorno, WASD per camminare, Q/E per girare, R/F per salire e scendere. */
 const VR = (() => {
   const { renderer, scena, camera, rig } = Mondo;
   const ALTEZZA_PROVA = 1.65;
@@ -19,9 +20,13 @@ const VR = (() => {
 
   /* ---------- posto: dove sta chi guarda ---------- */
   let area = null; // rettangolo calpestabile nel sistema del genitore {x0,x1,z0,z1}
+  // Salire e scendere (levetta destra avanti/indietro, a mani libere): quanto si è più in alto o più in basso del posto.
+  // Resta da una tappa all'altra, così chi è seduto o più basso si regola una volta sola
+  const QUOTA = { min: -1, max: 2 };
+  let quota = 0;
   function posto(genitore, pos, yaw, nuovaArea) {
     (genitore || scena).add(rig);
-    rig.position.set(...pos); rig.rotation.set(0, yaw || 0, 0);
+    rig.position.set(pos[0], pos[1] + quota, pos[2]); rig.rotation.set(0, yaw || 0, 0);
     area = nuovaArea || null;
     if (Mondo.modo === 'prova') { camera.position.set(0, ALTEZZA_PROVA, 0); guardo.yaw = 0; guardo.pitch = 0; applicaGuardo(); }
     pannello.ricentra = true;
@@ -222,7 +227,7 @@ const VR = (() => {
     return rig.parent.worldToLocal(o);
   }
   function direzioneSguardo() { // avanti e destra, orizzontali, nel sistema del genitore
-    const q = renderer.xr.isPresenting ? renderer.xr.getCamera().getWorldQuaternion(new THREE.Quaternion()) : camera.getWorldQuaternion(new THREE.Quaternion());
+    const q = Mondo.sguardo().clone(); // nel mondo, anche nel visore (vedi Mondo.sguardo)
     const pq = rig.parent.getWorldQuaternion(new THREE.Quaternion()).invert();
     const av = new THREE.Vector3(0, 0, -1).applyQuaternion(q).applyQuaternion(pq); av.y = 0;
     if (av.lengthSq() < 1e-6) av.set(0, 0, -1); av.normalize();
@@ -241,6 +246,10 @@ const VR = (() => {
     rig.position.addScaledVector(av, passo.a * v).addScaledVector(de, passo.d * v);
     rig.position.x = Math.min(area.x1, Math.max(area.x0, rig.position.x));
     rig.position.z = Math.min(area.z1, Math.max(area.z0, rig.position.z));
+  }
+  function sali(verso, dt) { // verso: +1 su, −1 giù; 0,8 m/s a levetta piena
+    const n = Math.max(QUOTA.min, Math.min(QUOTA.max, quota + verso * 0.8 * dt));
+    rig.position.y += n - quota; quota = n;
   }
   function gira(segno) { // rotazione a scatti attorno alla testa
     const a = segno * Math.PI / 6, p = testaNelGenitore();
@@ -371,7 +380,8 @@ const VR = (() => {
         const [lx, ly] = unAsse(f, ax, ay);
         if (Math.abs(lx) > 0.7 && f.giraPronto) { gira(lx > 0 ? -1 : 1); f.giraPronto = false; }
         if (Math.abs(lx) < 0.3) f.giraPronto = true;
-        if (ly) allontana(f, -ly, dt);
+        // avanti/indietro: tenendo un oggetto lo allontana o lo avvicina; a mani libere fa salire o scendere
+        if (ly) { if (f.tiene) allontana(f, -ly, dt); else sali(-ly, dt); }
       }
     }
     leveSchermo(dt);
@@ -379,6 +389,7 @@ const VR = (() => {
     if (Mondo.modo === 'prova') {
       const a = (tasti.KeyW ? 1 : 0) - (tasti.KeyS ? 1 : 0), d = (tasti.KeyD ? 1 : 0) - (tasti.KeyA ? 1 : 0);
       cammina(a, d, dt);
+      const su = (tasti.KeyR ? 1 : 0) - (tasti.KeyF ? 1 : 0); if (su) sali(su, dt);
     }
     segui(dt);
     aggiornaEtichette();
@@ -458,9 +469,10 @@ const VR = (() => {
       { tab: 'Allontanare', titolo: 'Levetta destra, tenendo un oggetto', fig: { tipo: 'alto', mano: 'destra', evid: 'levetta', frecce: { su: 'allontani', giu: 'avvicini' } }, testo: ['Avanti e indietro lo allontani o lo avvicini.', 'Una direzione alla volta: quella in cui la spingi di più, finché non torna al centro.'] },
       { tab: 'Camminare', titolo: 'Levetta sinistra: cammina', fig: { tipo: 'alto', mano: 'sinistra', evid: 'levetta', frecce: { su: 'avanti', giu: 'indietro', sx: '', dx: '' } }, testo: ['Cammini verso dove guardi; di lato vai a sinistra o a destra.', 'Con un solo controller, quello cammina.'] },
       { tab: 'Girarsi', titolo: 'Levetta destra: gira', fig: { tipo: 'alto', mano: 'destra', evid: 'levetta', frecce: { sx: 'giri', dx: 'giri' } }, testo: ['Di lato giri di 30° alla volta, attorno alla testa.'] },
+      { tab: 'Salire', titolo: 'Levetta destra: sali e scendi', fig: { tipo: 'alto', mano: 'destra', evid: 'levetta', frecce: { su: 'sali', giu: 'scendi' } }, testo: ['A mani libere, avanti sali e indietro scendi: fino a 2 m più su o 1 m più giù.', 'Utile se sei seduto o se un oggetto ti resta troppo in alto o in basso. La regolazione resta nelle tappe successive.'] },
       { tab: 'Pannello', titolo: 'Tasto A o X: pannello davanti', fig: { tipo: 'alto', mano: 'destra', evid: 'tasto' }, testo: ['Il pannello di bordo ti segue con calma quando giri la testa.', 'Se lo perdi di vista, premi A (o X sull\'altro controller): torna subito davanti a te.'] },
       { tab: 'Modellino', titolo: 'Il modellino della nave', fig: { tipo: 'alto', mano: 'destra', evid: 'levetta', frecce: { su: 'beccheggio', giu: 'beccheggio', sx: 'accostata', dx: 'accostata' } }, testo: ['Mentre tieni il modellino, la levetta della stessa mano lo fa accostare (di lato) e beccheggiare (avanti e indietro).', 'Intanto l\'altra levetta non ti fa camminare: resti fermo davanti al modellino.'] },
-      { tab: 'Sestante', titolo: 'Il sestante', fig: { tipo: 'alto', mano: 'destra', evid: 'levetta', frecce: { su: 'alidada +1°', giu: 'alidada −1°', sx: 'tamburo', dx: 'tamburo' } }, testo: ['Prendi il sestante e portalo all\'occhio: compare il mirino. La levetta della mano che lo tiene lo regola.', 'Avanti e indietro: l\'alidada, un grado a ogni spinta (torna al centro fra una e l\'altra).', 'Di lato: il tamburo, più veloce quanto più spingi; appena toccata, pochi decimi di primo.'] },
+      { tab: 'Sestante', titolo: 'Il sestante', fig: { tipo: 'alto', mano: 'destra', evid: 'levetta', frecce: { su: 'alidada su', giu: 'alidada giù', sx: 'tamburo', dx: 'tamburo' } }, testo: ['Prendi il sestante e portalo all\'occhio: compare il mirino. La levetta della mano che lo tiene lo regola.', 'Avanti e indietro: l\'alidada scorre finché la tieni spinta, sempre più svelta; a ogni grado senti un piccolo tocco.', 'Di lato: il tamburo, più veloce quanto più spingi; appena toccata, pochi decimi di primo.'] },
     ],
   };
   const guida = (() => {

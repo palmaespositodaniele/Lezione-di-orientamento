@@ -249,10 +249,24 @@ const Mondo = (() => {
   }
   window.addEventListener('resize', ridimensiona); ridimensiona();
 
-  const _occ = new THREE.Vector3();
-  function occhio() { // posizione degli occhi nel mondo, anche nel visore
-    if (renderer.xr.isPresenting) return renderer.xr.getCamera().getWorldPosition(_occ);
+  /* Testa nel mondo, anche nel visore. Attenzione: durante un fotogramma Three.js (r158) mette nella camera XR la posa
+     del visore riferita al rig (il «pavimento» del visore), non al mondo; la porta nel mondo solo al momento del disegno.
+     Prima qui si leggeva la camera XR come se fosse già nel mondo: nel visore occhi e sguardo risultavano vicino
+     all'origine. Effetti: levetta che camminava nella direzione sbagliata appena il rig era girato (dalla tappa 4,
+     in plancia), rotazione a scatti attorno a un punto lontano, mirino del sestante che non compariva, cielo e
+     scritte della Polare fuori posto. Ora: matrice del rig × posa locale */
+  const _occ = new THREE.Vector3(), _qOcc = new THREE.Quaternion(), _mOcc = new THREE.Matrix4();
+  function testaXR() {
+    rig.updateWorldMatrix(true, false);
+    return _mOcc.multiplyMatrices(rig.matrixWorld, renderer.xr.getCamera().matrix);
+  }
+  function occhio() { // posizione degli occhi nel mondo
+    if (renderer.xr.isPresenting) return _occ.setFromMatrixPosition(testaXR());
     return camera.getWorldPosition(_occ);
+  }
+  function sguardo() { // orientamento della testa nel mondo
+    if (renderer.xr.isPresenting) { testaXR().decompose(_occ.clone(), _qOcc, new THREE.Vector3()); return _qOcc; }
+    return camera.getWorldQuaternion(_qOcc);
   }
   function ciclo(ora) {
     const dt = Math.min((ora - ultimo) / 1000, passoMax); ultimo = ora; t += dt; U.uT.value = t;
@@ -307,7 +321,7 @@ const Mondo = (() => {
     U.uVetro.value = k; const v = k > 0;
     if (mare.material.transparent !== v) { mare.material.transparent = v; mare.material.depthWrite = !v; mare.material.needsUpdate = true; }
   }
-  return { vetro, camere, leggero, get conCamere() { return conCamere; }, set passoMax(v) { passoMax = v; }, renderer, scena, camera, rig, occhio, guardaVerso,
+  return { vetro, camere, leggero, get conCamere() { return conCamere; }, set passoMax(v) { passoMax = v; }, renderer, scena, camera, rig, occhio, sguardo, guardaVerso,
     get modo() { return modo; }, set modo(v) { modo = v; }, get immersivo() { return modo !== 'schermo'; }, U, altezza, cambiaAtmosfera, anima, fermaAnimazioni, vola, inquadra, ogniFrame, aSchermo, dolce, esce,
     get tempo() { return t; }, sole };
 })();

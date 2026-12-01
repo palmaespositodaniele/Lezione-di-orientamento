@@ -103,8 +103,8 @@ const UI = (() => {
       cx.fillStyle = '#E3C878'; cx.font = '36px Mano, cursive'; cx.fillText('Esperienza ideata e realizzata a cura del', W / 2, 624);
       cx.fillStyle = '#ffffff'; cx.font = '700 52px Bitter, serif'; cx.fillText('prof. Daniele Palma Esposito', W / 2, 670);
       cx.fillStyle = 'rgba(216,224,236,0.8)'; cx.font = '26px Atkinson, sans-serif';
-      cx.fillText('Levetta sinistra: cammina · destra: gira · grilletto: premi', W / 2, 760);
-      cx.fillText('Tasto A (o X): il pannello torna davanti a te', W / 2, 798);
+      cx.fillText('Levetta sinistra: cammina · destra: di lato gira, avanti/indietro sali e scendi', W / 2, 760);
+      cx.fillText('Grilletto: premi · tasto A (o X): il pannello torna davanti a te', W / 2, 798);
       cx.textAlign = 'left';
       tastiniAlti(false);
     } else if (sc) {
