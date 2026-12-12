@@ -89,7 +89,7 @@ button.grande[hidden] { display: none; }
 
 /* nel visore (o nella VR simulata) l'interfaccia HTML sparisce: tutto è sul pannello di bordo */
 body.immersivo #barra, body.immersivo #missione, body.immersivo #pannello, body.immersivo #scheda,
-body.immersivo #cartello, body.immersivo #copertina,body.immersivo #avviso, body.immersivo .etichetta3d { display: none !important; }
+body.immersivo #cartello, body.immersivo #copertina,body.immersivo #avviso, body.immersivo #ritorno, body.immersivo .etichetta3d { display: none !important; }
 
 /* ---------- barra delle tappe ---------- */
 #barra { position: fixed; top: 0; left: 0; right: 0; z-index: 20; display: flex; align-items: center; gap: 2vw;
@@ -102,6 +102,17 @@ body.immersivo #cartello, body.immersivo #copertina,body.immersivo #avviso, body
 #tappe li.ora::before { background: var(--oro-2); width: 46px; }
 #tappe li.fatta::before { background: var(--oro); }
 #comandi { display: flex; gap: 10px; align-items: center; }
+/* «Entra in VR» durante le tappe: grande e al centro, sotto la barra (nella finestra del visore gli angoli sono scomodi) */
+#b-vr-tappa { position: absolute; left: 50%; top: calc(100% - 4px); transform: translateX(-50%); height: 52px; padding: 0 26px; border-radius: 26px;
+  font: 700 19px 'Atkinson', sans-serif; color: var(--notte); background: linear-gradient(180deg, var(--oro-2), var(--oro));
+  box-shadow: 0 8px 26px rgba(0,0,0,.4); white-space: nowrap; }
+#b-vr-tappa:active { transform: translateX(-50%) scale(.96); }
+/* di ritorno dal visore */
+#ritorno { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 40; width: min(460px, 92vw); padding: 28px 30px;
+  border-radius: 22px; background: rgba(11,37,69,.94); border: 1px solid rgba(227,200,120,.5); box-shadow: 0 30px 80px rgba(0,0,0,.5);
+  display: flex; flex-direction: column; gap: 14px; text-align: center; transition: opacity .4s; }
+#ritorno h3 { margin: 0 0 6px; font-family: 'Bitter', serif; font-size: 30px; }
+#ritorno button.grande { width: 100%; }
 .tondo { width: 44px; height: 44px; border-radius: 50%; background: rgba(238,242,248,.12); font-size: 20px; transition: background .2s; }
 .tondo:hover { background: rgba(238,242,248,.25); }
 .tondo.spento { opacity: .45; text-decoration: line-through; }
@@ -121,7 +132,7 @@ body.immersivo #cartello, body.immersivo #copertina,body.immersivo #avviso, body
 #cartello.attiva p { opacity: 1; transform: none; }
 
 /* ---------- missione ---------- */
-#missione { position: fixed; left: 22px; top: 86px; z-index: 15; max-width: min(420px, 80vw); padding: 16px 20px; border-radius: 16px;
+#missione { position: fixed; left: 22px; top: 140px; z-index: 15; max-width: min(420px, 80vw); padding: 16px 20px; border-radius: 16px;
   background: var(--vetro); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border: 1px solid rgba(227,200,120,.25);
   transition: opacity .6s, transform .6s var(--curva); }
 #missione.nascosto { transform: translateX(-30px); }
@@ -169,11 +180,11 @@ body.immersivo #cartello, body.immersivo #copertina,body.immersivo #avviso, body
 .lettura .s { font-size: 15px; color: var(--nebbia-2); }
 
 /* ---------- scheda finale di tappa ---------- */
-#scheda { position: fixed; right: 3vw; top: 50%; z-index: 25; width: min(520px, 92vw); padding: 30px 34px 28px; border-radius: 22px;
+/* al centro dello schermo: il tasto «Avanti» deve restare comodo anche nella finestra stretta del visore */
+#scheda { position: fixed; left: 50%; top: 50%; z-index: 25; width: min(560px, 92vw); max-height: calc(100vh - 150px); margin-top: 46px; overflow-y: auto; /* sotto «Entra in VR» */ padding: 30px 34px 28px; border-radius: 22px;
   background: rgba(246, 243, 232, .97); color: #12355B; box-shadow: 0 30px 80px rgba(0,0,0,.45);
-  transform: translateY(-50%) perspective(900px) rotateY(0deg); transform-origin: right center;
-  transition: opacity .7s, transform .9s var(--curva); }
-#scheda.nascosto { transform: translateY(-50%) perspective(900px) rotateY(-75deg) translateX(60px); }
+  transform: translate(-50%, -50%); transition: opacity .7s, transform .9s var(--curva); }
+#scheda.nascosto { transform: translate(-50%, -46%) scale(.96); }
 #scheda .etichetta { color: #7D5A0C; }
 #scheda h3 { font-family: 'Bitter', serif; font-size: clamp(26px, 2.6vw, 36px); margin: 0 0 14px; line-height: 1.1; }
 #s-testo p { font-size: clamp(17px, 1.45vw, 21px); line-height: 1.45; margin: 0 0 12px; }
@@ -218,9 +229,7 @@ body.immersivo #cartello, body.immersivo #copertina,body.immersivo #avviso, body
 @media (max-width: 820px) {
   #tappe li { font-size: 0; gap: 0; }
   #marchio { display: none; }
-  #scheda { right: 4vw; left: 4vw; width: auto; top: auto; bottom: 3vh; transform: none; }
-  #scheda.nascosto { transform: translateY(40px); }
-  #missione { top: 74px; left: 12px; right: 12px; max-width: none; }
+  #missione { top: 128px; left: 12px; right: 12px; max-width: none; }
   .ruota { width: 150px; height: 150px; }
 }
 @media (max-width: 1250px) { #marchio small { display: none; } }

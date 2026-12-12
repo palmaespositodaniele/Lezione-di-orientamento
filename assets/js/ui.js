@@ -112,8 +112,7 @@ const UI = (() => {
       cx.fillStyle = '#7D5A0C'; cx.font = '700 26px Atkinson, sans-serif'; cx.fillText((sc.etichetta || 'Hai scoperto').toUpperCase(), 56, y); y += 42;
       cx.fillStyle = '#12355B'; cx.font = '700 50px Bitter, serif'; cx.fillText(sc.titolo, 56, y); y += 74;
       // il testo si rimpicciolisce se non ci sta
-      let s = 32; while (s > 24 && scrivi(sc.html, 56, y, W - 112, s, '#12355B', null, false) > H - 230) s -= 1;
-      y = scrivi(sc.html, 56, y, W - 112, s, '#12355B');
+      let s = 32; while (s > 21 && scrivi(sc.html, 56, y, W - 112, s, '#12355B', null, false) > H - 230) s -= 1;      y = scrivi(sc.html, 56, y, W - 112, s, '#12355B');
       cx.fillStyle = '#5B6B7C'; cx.font = '24px Mano, cursive';
       const fy = H - 196; let fx = 56; let riga = fy;
       for (const p of (sc.fonte || '').split(' ')) { const lw = cx.measureText(p + ' ').width; if (fx + lw > W - 56) { fx = 56; riga += 28; } cx.fillText(p, fx, riga); fx += lw; }

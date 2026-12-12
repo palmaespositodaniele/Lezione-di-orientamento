@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Al comando — un viaggio in dieci tappe · a cura del prof. Daniele Palma Esposito</title>
 <meta name="author" content="prof. Daniele Palma Esposito">
-<link rel="stylesheet" href="assets/stile.css?v=20261201c">
+<link rel="stylesheet" href="assets/stile.css?v=20261211b">
 </head>
 <body>
 <canvas id="scena" aria-label="Scena 3D del viaggio"></canvas>
@@ -18,8 +18,9 @@
 <header id="barra" class="nascosto">
   <div id="marchio">AL COMANDO<small>a cura del <strong>prof. Daniele Palma Esposito</strong></small></div>
   <ol id="tappe"></ol>
+  <!-- «Entra in VR» al centro, sotto la barra: nella finestra stretta del visore i tasti negli angoli sono scomodi (docente, 11/12/2026) -->
+  <button id="b-vr-tappa" data-vr="vr" title="Continua questa tappa nel visore">◉ Entra in VR</button>
   <div id="comandi">
-    <button class="piccolo" data-vr="vr" title="Continua questa tappa nel visore">Entra in VR</button>
     <button id="b-audio" class="tondo" title="Audio acceso o spento" aria-label="Audio">♪</button>
     <button id="b-schermo" class="tondo" title="Schermo intero" aria-label="Schermo intero">⛶</button>
     <button id="b-salta" class="piccolo" title="Passa alla tappa successiva">Salta ›</button>
@@ -78,19 +79,27 @@
   <button id="b-ancora" class="grande">Rifai il viaggio ↻</button>
 </section>
 
+<!-- di ritorno dal visore: due tasti grandi al centro -->
+<section id="ritorno" class="nascosto" role="dialog" aria-labelledby="r-titolo">
+  <p class="etichetta">Sei uscito dal VR</p>
+  <h3 id="r-titolo">Tappa <span id="r-tappa"></span></h3>
+  <button class="grande" data-vr="vr" id="b-rientra">◉ Rientra nel VR</button>
+  <button class="grande secondario" id="b-resta">Continua sullo schermo</button>
+</section>
+
 <div id="avviso"></div>
 
-<script src="assets/vendor/three.min.js?v=20261201c"></script>
-<script src="assets/js/audio.js?v=20261201c"></script>
-<script src="assets/js/mondo.js?v=20261201c"></script>
-<script src="assets/js/nave.js?v=20261201c"></script>
-<script src="assets/js/cielo.js?v=20261201c"></script>
-<script src="assets/js/comandi.js?v=20261201m"></script>
-<script src="assets/js/vr.js?v=20261201c"></script>
-<script src="assets/js/ui.js?v=20261201c"></script>
-<script src="assets/js/scenari.js?v=20261201c"></script>
-<script src="assets/js/sestante3d.js?v=20261201c"></script>
-<script src="assets/js/bussola3d.js?v=20261201c"></script>
-<script src="assets/js/esperienza.js?v=20261201c"></script>
+<script src="assets/vendor/three.min.js?v=20261211b"></script>
+<script src="assets/js/audio.js?v=20261211b"></script>
+<script src="assets/js/mondo.js?v=20261211b"></script>
+<script src="assets/js/nave.js?v=20261211b"></script>
+<script src="assets/js/cielo.js?v=20261211b"></script>
+<script src="assets/js/comandi.js?v=20261211b"></script>
+<script src="assets/js/vr.js?v=20261211b"></script>
+<script src="assets/js/ui.js?v=20261211b"></script>
+<script src="assets/js/scenari.js?v=20261211b"></script>
+<script src="assets/js/sestante3d.js?v=20261211b"></script>
+<script src="assets/js/bussola3d.js?v=20261211b"></script>
+<script src="assets/js/esperienza.js?v=20261211b"></script>
 </body>
 </html>

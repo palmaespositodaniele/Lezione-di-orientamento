@@ -154,8 +154,12 @@ const VR = (() => {
   /* Nel visore l'oggetto preso segue lo spostamento della mano e gira su sé stesso col polso:
      girando la mano non descrive un arco attorno alla mano, quindi non si avvicina e non si allontana.
      Preso da lontano col raggio, lo spostamento della mano conta di più (fino a 3 volte), per arrivare lontano.
-     La levetta destra, avanti e indietro, lo allontana o lo avvicina */
-  const _ph = new THREE.Vector3(), _qh = new THREE.Quaternion(), _sh = new THREE.Vector3();
+     La levetta destra, avanti e indietro, lo allontana o lo avvicina.
+     I conti si fanno nel sistema del rig (dove sta chi guarda), non del mondo: il rig viaggia con la nave
+     (e cammina con la levetta), e nel mondo quello spostamento, moltiplicato per la presa da lontano,
+     faceva scappare l'oggetto sempre più lontano mentre lo si teneva */
+  const _ph = new THREE.Vector3(), _qh = new THREE.Quaternion(), _sh = new THREE.Vector3(), _rigInv = new THREE.Matrix4();
+  function nelRig(M) { rig.updateWorldMatrix(true, false); return _rigInv.copy(rig.matrixWorld).invert().multiply(M); }
   function prendi(p, f, dist, daStringi) {
     if (p.h.puo && !p.h.puo(f)) return;
     if (p.tenuta) molla(p.tenuta); // passa da una mano all'altra
@@ -163,9 +167,9 @@ const VR = (() => {
     p.obj.updateWorldMatrix(true, false);
     f.tiene = { p, dist, daStringi, offset: mano.clone().invert().multiply(p.obj.matrixWorld) };
     if (f.tipo === 'vr') {
-      posa(f, null).decompose(_ph, _qh, _sh);
+      nelRig(posa(f, null)).decompose(_ph, _qh, _sh);
       const p0 = new THREE.Vector3(), q0 = new THREE.Quaternion(), s0 = new THREE.Vector3();
-      p.obj.matrixWorld.decompose(p0, q0, s0);
+      nelRig(p.obj.matrixWorld.clone()).decompose(p0, q0, s0);
       const d = p0.clone().sub(_ph);
       f.tiene.libero = { h0: _ph.clone(), d, k: dist == null ? 1 : Math.min(3, Math.max(1, d.length() / 0.5)), qOff: _qh.clone().invert().multiply(q0), s0 };
     }
@@ -182,10 +186,10 @@ const VR = (() => {
     const t = f.tiene, mano = posa(f, t.dist);
     if (t.libero) {
       const L = t.libero;
-      posa(f, null).decompose(_ph, _qh, _sh);
+      nelRig(posa(f, null)).decompose(_ph, _qh, _sh);
       _pm.copy(_ph).sub(L.h0).multiplyScalar(L.k).add(L.h0).add(L.d);
       _qm.multiplyQuaternions(_qh, L.qOff);
-      _M.compose(_pm, _qm, L.s0);
+      _M.compose(_pm, _qm, L.s0).premultiply(rig.matrixWorld); // dal rig al mondo
     } else _M.multiplyMatrices(mano, t.offset);
     if (t.p.h.muovi) { t.p.h.muovi(_M, f, mano); return; }
     const o = t.p.obj; o.parent.updateWorldMatrix(true, false);
@@ -265,7 +269,9 @@ const VR = (() => {
   // senza scatti. Col tasto A (o X) torna davanti subito.
   // Si può anche prendere e spostare (maniglia d'oro sotto, tasto laterale puntandolo, o grilletto su un
   // punto senza tasti): lasciato, resta lì (gira solo per guardarti) finché non premi A/X o cambia tappa.
-  const pannello = { obj: null, ricentra: true, dist: 0.85, sotto: 0.28, lato: 0, fisso: false, tenuto: false, presa: null };
+  // pannello.fermo (lo decide la tappa): dopo ogni ritorno davanti resta lì e non insegue lo sguardo
+  // (nel carico, girandosi verso i container, il pannello ci finiva davanti)
+  const pannello = { obj: null, ricentra: true, dist: 0.85, sotto: 0.28, lato: 0, fisso: false, fermo: false, tenuto: false, presa: null };
   const _asseY = new THREE.Vector3(0, 1, 0);
   function creaManiglia(o) {
     const h = o.geometry.parameters.height, giu = h / 2 + 0.035;
@@ -306,7 +312,7 @@ const VR = (() => {
     const scarto = Math.acos(Math.max(-1, Math.min(1, attuale.dot(av))));
     const subito = pannello.ricentra; pannello.ricentra = false;
     if (subito || (dritto && scarto > 0.38) || o.position.distanceTo(p) > 1.6) pannello.inViaggio = true;
-    if (subito) o.position.copy(dove);
+    if (subito) { o.position.copy(dove); if (pannello.fermo) { pannello.fisso = true; o.lookAt(rig.localToWorld(p.clone())); return; } }
     else if (pannello.inViaggio && dritto) {
       o.position.lerp(dove, Math.min(1, dt * 5));
       if (o.position.distanceTo(dove) < 0.03) pannello.inViaggio = false;

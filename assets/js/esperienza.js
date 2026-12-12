@@ -119,68 +119,83 @@ const CONFIG = {
   /* Prima di ogni attività una spiegazione: che cosa si fa e con quali comandi. L'attività parte solo quando si preme
      «Pronto». Richiesta del docente (1/12/2026): prima l'attività cominciava subito dopo il cartello della tappa.
      Testi presi dalle missioni delle tappe; niente contenuti nuovi */
+  /* 11/12/2026, il docente: i giocatori faticano a capire che cosa fare. Ora ogni scheda dice l'obiettivo in una riga,
+     i passi numerati (schermo o visore) e quando la prova è finita; durante il gioco, sul pannello, una riga «▶» dice
+     il passo successivo. Solo istruzioni d'uso: nessun contenuto didattico nuovo */
   const PRIMA = {
     carico: {
       titolo: 'Carica la nave',
-      cosa: 'Imbarca container finché lo scafo scende <b>fino alla marca</b> di bordo libero: non oltre. Sul pannello c\'è la misura del bordo libero.',
-      schermo: 'Tieni premuto <b>CARICA</b>; con <b>Scarica</b> togli qualche container se hai esagerato.',
-      vr: 'Prendi un <b>container</b> dalla pila a destra (avvicina la mano e stringi il tasto laterale o il grilletto) e portalo al <b>gancio della gru</b>: ogni viaggio imbarca un carico. Per rifinire usa i tasti del pannello.',
+      scopo: 'Imbarca container finché lo scafo scende <b>fino alla marca</b> di bordo libero: non oltre.',
+      schermo: ['Tieni premuto <b>CARICA</b> sul pannello: i container salgono a bordo.', 'Guarda la misura del <b>bordo libero</b> sul pannello e la marca sulla murata.', 'Lascia il tasto quando sei sulla marca. Se hai esagerato, premi <b>Scarica</b>.'],
+      vr: ['A destra c\'è una <b>pila di container</b>: allunga la mano finché uno si illumina.', 'Stringi il <b>tasto laterale</b> (o il grilletto) e tienilo stretto: il container è in mano.', 'Portalo al <b>gancio della gru</b>, a sinistra: appena ci arrivi vicino si aggancia da solo e sale a bordo.', 'Ripeti finché arrivi alla marca. Se esageri, premi <b>Scarica</b> sul pannello.'],
+      fine: 'la nave resta ferma sulla marca.',
     },
     moti: {
       titolo: 'I sei moti',
-      cosa: 'La nave può ruotare attorno a tre assi e spostarsi lungo gli stessi tre: <b>sei moti</b>. Provali tutti.',
-      schermo: 'Premi i sei tasti del pannello, uno alla volta, e guarda la nave.',
-      vr: 'Davanti a te c\'è il <b>modellino</b>: prendilo e inclinalo, giralo, spostalo. Mentre lo tieni, la levetta di quella mano lo fa accostare e beccheggiare, e l\'altra levetta non ti fa camminare. La nave vera imita il modellino.',
+      scopo: 'La nave può ruotare attorno a tre assi e spostarsi lungo gli stessi tre: <b>sei moti</b>. Provali tutti.',
+      schermo: ['Premi un tasto del pannello e guarda come si muove la nave.', 'Prova i <b>sei tasti</b>, uno alla volta.'],
+      vr: ['Davanti a te c\'è il <b>modellino</b> della nave: allunga la mano e stringi il tasto laterale.', 'Tenendolo, <b>inclinalo, giralo, spostalo</b>: la nave vera lo imita.', 'La levetta di quella mano lo fa accostare (di lato) e beccheggiare (avanti e indietro).', 'Puoi usare anche i tasti del pannello, a sinistra.'],
+      fine: 'hai provato tutti e sei i moti (il pannello li conta).',
     },
     elica: {
       titolo: 'L\'elica',
-      cosa: 'Sei sott\'acqua, vicino all\'elica. Alleggerisci la poppa finché l\'elica sale verso la superficie e guarda che cosa succede.',
-      schermo: 'Tieni premuto <b>alleggerisci poppa</b>; l\'altro tasto la riappesantisce.',
-      vr: 'Punta i tasti del pannello e tieni premuto il grilletto su <b>alleggerisci poppa</b>.',
+      scopo: 'Sei sott\'acqua, vicino all\'elica. Alleggerisci la poppa finché l\'elica sale verso la superficie e guarda che cosa succede.',
+      schermo: ['Tieni premuto <b>alleggerisci poppa</b>.', 'Guarda l\'elica salire e la misura «profondità elica».', 'L\'altro tasto riappesantisce la poppa.'],
+      vr: ['Punta col raggio il tasto <b>alleggerisci poppa</b> del pannello.', 'Tieni premuto il <b>grilletto</b>: la poppa si alza.', 'Guarda l\'elica salire verso la superficie.'],
+      fine: 'compaiono le bolle e restano qualche secondo.',
     },
     timone: {
       titolo: 'Governare',
-      cosa: 'La nave parte. Dovrai passare tra <b>tre coppie di boe</b>, rossa e verde: un fascio di luce e la scritta «boa» ti indicano quella giusta.',
-      schermo: 'Gira la <b>ruota</b> del pannello trascinandola, oppure usa le frecce ← →. Doppio clic sulla ruota: barra al centro.',
-      vr: 'Sei in plancia, al timone. Afferra la <b>ruota</b> (grilletto, tasto laterale o pizzico) e girala, anche a due mani; da lontano basta il raggio. Il pannello sta a sinistra.',
+      scopo: 'La nave parte. Passa tra <b>tre coppie di boe</b>, rossa e verde: un fascio di luce e la scritta «boa» ti indicano quella giusta.',
+      schermo: ['Cerca la scritta <b>▼ boa</b> sopra le boe.', 'Gira la <b>ruota</b> del pannello trascinandola, o usa le frecce ← →.', 'Passa in mezzo, fra la rossa e la verde. Doppio clic sulla ruota: barra al centro.'],
+      vr: ['Sei in plancia, al timone: la <b>ruota</b> è davanti a te, il pannello a sinistra.', 'Afferra la ruota (tasto laterale, grilletto o pizzico) e <b>girala</b>, anche a due mani; da lontano basta il raggio.', 'Il pannello ti dice da che parte è la boa: gira la ruota da quella parte.', 'Passa in mezzo, fra la rossa e la verde.'],
+      fine: 'hai passato le tre boe.',
     },
     bussola: {
       titolo: 'La bussola',
-      cosa: () => `Porta la nave su <b>prora bussola ${PB_META}°</b>, letta sulla rosa sotto la linea di fede, e tienila qualche secondo.`, // PB_META è dichiarata più avanti
-      schermo: 'Governa con la ruota del pannello o con le frecce ← →.',
-      vr: 'La bussola è <b>davanti a destra</b>: abbassa lo sguardo. Sopra c\'è una lente con la rosa ingrandita. Governa con la ruota, come nella tappa prima.',
+      scopo: () => `Porta la nave su <b>prora bussola ${PB_META}°</b>, letta sulla rosa sotto la linea di fede, e tienila qualche secondo.`, // PB_META è dichiarata più avanti
+      schermo: ['Leggi la prora bussola sotto la <b>linea di fede</b> rossa.', 'Governa con la ruota del pannello o con le frecce ← →.', 'Il pannello ti dice se accostare a dritta o a sinistra.'],
+      vr: ['La bussola è <b>davanti a destra</b>: abbassa lo sguardo. Sopra c\'è una <b>lente</b> con la rosa ingrandita.', 'Governa con la <b>ruota</b>, come nella tappa prima.', 'Il pannello ti dice se accostare a dritta o a sinistra.'],
+      fine: () => `la prora bussola resta su ${PB_META}° per qualche secondo.`,
     },
     falla: {
       titolo: 'La falla',
-      cosa: 'Lo scafo diventa trasparente: le <b>paratie stagne</b> sono in oro. Aprirai una falla in una stiva e vedrai che cosa fa l\'acqua, con e senza paratie stagne.',
-      schermo: 'Tocca una <b>stiva</b> per aprire la falla.',
-      vr: 'Punta una <b>stiva</b> col raggio e premi il grilletto.',
+      scopo: 'Lo scafo diventa trasparente: le <b>paratie stagne</b> sono in oro. Vedrai che cosa fa l\'acqua, con e senza paratie stagne.',
+      schermo: ['Tocca una <b>stiva</b>: si apre la falla. Guarda dove arriva l\'acqua.', 'Poi premi <b>Togli le paratie stagne</b> sul pannello.'],
+      vr: ['Punta una <b>stiva</b> col raggio e premi il <b>grilletto</b>: si apre la falla. Guarda dove arriva l\'acqua.', 'Poi punta <b>Togli le paratie stagne</b> sul pannello e premi il grilletto.'],
+      fine: 'hai visto la nave con e senza paratie stagne.',
     },
     tempo: {
       titolo: 'Il tempo',
-      cosa: 'Arriva una tempesta. Il vento ti soffia alle spalle: dovrai dire, con la regola di <b>Buys Ballot</b>, dove si trova la <b>bassa pressione</b>.',
-      schermo: 'Scegli la risposta sul pannello.',
-      vr: 'Punta la risposta sul pannello e premi il grilletto.',
+      scopo: 'Arriva una tempesta. Il vento ti soffia alle spalle: dovrai dire, con la regola di <b>Buys Ballot</b>, dove si trova la <b>bassa pressione</b>.',
+      schermo: ['Guarda da dove viene il vento.', 'Scegli la risposta sul pannello.'],
+      vr: ['Guarda da dove viene il vento.', 'Punta la risposta sul pannello e premi il <b>grilletto</b>.'],
+      fine: 'hai scelto la risposta giusta.',
     },
     sestante: {
       titolo: 'Il sestante',
-      cosa: 'Misurerai l\'<b>altezza del Sole</b>. Prima abbassa i <b>vetrini colorati</b>; poi muovi l\'alidada finché il Sole compare nella metà riflettente, e il tamburo finché il suo <b>lembo inferiore</b> tocca l\'orizzonte.',
-      schermo: 'Tasti del pannello: alidada ±1° a ogni clic, tamburo finché lo tieni premuto. Da tastiera: ↑ ↓ alidada, ← → tamburo.',
-      vr: 'Il sestante è sul <b>leggio</b> davanti a te: prendilo e portalo all\'<b>occhio</b>, compare il mirino. Con la levetta di quella mano: avanti e indietro l\'alidada, che scorre finché la tieni spinta (sempre più svelta), di lato il tamburo.',
+      scopo: 'Misurerai l\'<b>altezza del Sole</b>: il suo <b>lembo inferiore</b> deve toccare l\'orizzonte nel mirino.',
+      schermo: ['Premi <b>vetrini colorati</b>: proteggono l\'occhio.', 'Muovi l\'<b>alidada</b> (±1° a ogni clic, o ↑ ↓) finché il Sole compare nella metà destra del mirino.', 'Tieni premuto il <b>tamburo</b> (o ← →) finché il lembo inferiore del Sole tocca l\'orizzonte.'],
+      vr: ['Punta <b>vetrini colorati</b> sul pannello e premi il grilletto: proteggono l\'occhio.', 'Prendi il <b>sestante</b> dal leggio davanti a te (tasto laterale) e tienilo stretto.', 'Portalo all\'<b>occhio</b>, come un cannocchiale: compare il mirino.', 'Levetta di quella mano <b>avanti o indietro</b>: l\'alidada scorre finché la tieni spinta. Fermati quando il Sole compare a destra.', 'Levetta <b>di lato</b>: il tamburo, finché il lembo inferiore del Sole tocca l\'orizzonte.'],
+      fine: 'il lembo inferiore tocca l\'orizzonte per un secondo e mezzo.',
     },
     stelle: {
       titolo: 'Le stelle',
-      cosa: 'È notte e il cielo gira. <b>Una sola stella resta ferma</b>: trovala. Se tardi, compare un aiuto.',
-      schermo: 'Guarda le scie delle stelle e tocca quella ferma.',
-      vr: 'Guarda verso prua, a Nord, in alto. Punta la stella ferma e premi il grilletto.',
+      scopo: 'È notte e il cielo gira. <b>Una sola stella resta ferma</b>: trovala.',
+      schermo: ['Guarda le scie delle stelle: girano tutte attorno a una.', 'Tocca la stella che non si muove.', 'Se tardi, compare un aiuto.'],
+      vr: ['Guarda verso prua, a Nord, <b>in alto</b>: le stelle girano tutte attorno a una.', 'Punta la stella ferma e premi il <b>grilletto</b>.', 'Se tardi, compare un aiuto.'],
+      fine: 'hai trovato la stella ferma.',
     },
   };
   async function prima(c, id) {
     const p = PRIMA[id]; if (!p) return;
-    const comandi = imm() ? p.vr : p.schermo;
+    const val = (x) => typeof x === 'function' ? x() : x;
+    const passi = imm() ? p.vr : p.schermo;
     await c.attendi(UI.scheda({
       etichetta: 'Prima di cominciare', titolo: p.titolo, bottone: 'Pronto: comincia ›',
-      html: `<p>${typeof p.cosa === 'function' ? p.cosa() : p.cosa}</p><p><b>Come:</b> ${comandi}</p>` + (imm() ? '<p>Se perdi il pannello, premi <b>A</b> (o X). Tutti i comandi: tasto «Comandi».</p>' : ''),
+      html: `<p><b>Obiettivo:</b> ${val(p.scopo)}</p>` + passi.map((s, i) => `<p><b>${i + 1}.</b> ${s}</p>`).join('')
+        + `<p><b>Hai finito quando</b> ${val(p.fine)}</p>`
+        + (imm() ? '<p><em>Il passo successivo è sempre sul pannello. A (o X): pannello davanti.</em></p>' : '<p><em>Il passo successivo è sempre sul pannello.</em></p>'),
     }));
   }
 
@@ -238,7 +253,7 @@ const CONFIG = {
       Suono.avvia();
       const tappa = tappaOra;
       // all'uscita si torna sullo schermo, alla stessa tappa
-      await VR.entra(() => { location.hash = tappaOra >= 0 ? `tappa=${tappaOra + 1}` : ''; location.reload(); }, conCamere);
+      await VR.entra(() => { location.hash = tappaOra >= 0 ? `tappa=${tappaOra + 1}&dalvr` : ''; location.reload(); }, conCamere);
       if (tappa < 0 || !ctx) { togliCopertina(); copertinaImmersiva(); return; }
       // a viaggio iniziato: la tappa ricomincia, questa volta nel visore
       const vecchio = ctx; giro++; vecchio.salta(); await dorme(0.05);
@@ -246,8 +261,18 @@ const CONFIG = {
       viaggio(tappa);
     } catch (e) { console.error(e); UI.avviso('Il visore non risponde', 'ko'); }
   }
-  VR.esciProva = () => { location.hash = tappaOra >= 0 ? `tappa=${tappaOra + 1}` : ''; location.reload(); };
-  document.querySelectorAll('[data-vr]').forEach((b) => b.addEventListener('click', () => entraVR(b.dataset.vr === 'camere')));
+  VR.esciProva = () => { location.hash = tappaOra >= 0 ? `tappa=${tappaOra + 1}&dalvr` : ''; location.reload(); };
+  document.querySelectorAll('[data-vr]').forEach((b) => b.addEventListener('click', () => { UI.mostra($('ritorno'), false); entraVR(b.dataset.vr === 'camere'); }));
+  /* Di ritorno dal visore (11/12/2026): la finestra del browser nel visore è stretta e i tasti negli angoli sono scomodi.
+     Al centro due tasti grandi: rientrare nel VR alla stessa tappa o continuare sullo schermo */
+  if (/(^#|&)dalvr\b/.test(location.hash)) {
+    const n = /tappa=(\d+)/.exec(location.hash);
+    const t = n && TAPPE[Math.min(TAPPE.length, Math.max(1, +n[1])) - 1];
+    $('r-tappa').textContent = t ? `${+n[1]} · ${t.nome}` : '';
+    UI.mostra($('ritorno'), true);
+    $('b-resta').addEventListener('click', () => { UI.mostra($('ritorno'), false); Suono.clic(); });
+    history.replaceState(null, '', location.pathname + location.search + location.hash.replace(/&dalvr\b/, ''));
+  }
   // index.html#vr: la VR simulata sullo schermo; index.html#tappa=N apre direttamente una tappa
   const conVr = /(^#|&)vr\b/.test(location.hash);
   if (conVr) { VR.avviaProva(); copertinaImmersiva(); }
@@ -282,7 +307,9 @@ const CONFIG = {
 
     UI.missione(imm() ? 'Prendi un <b>container</b> dalla pila a destra e portalo al <b>gancio della gru</b>: ogni viaggio imbarca un carico. Arriva <b>fino alla marca</b> di bordo libero, non oltre. Per rifinire c\'è il pannello.'
       : 'Carica la nave <b>fino alla marca</b> di bordo libero. Non oltre.');
-    if (imm()) gruAMano(c);
+    const gru = imm() ? gruAMano(c) : null;
+    // nel visore il pannello resta dritto davanti (fra la pila a destra e il gancio a sinistra) e non insegue lo sguardo
+    if (imm()) { VR.pannello.fermo = true; VR.pannello.ricentra = true; c.poi(() => { VR.pannello.fermo = false; VR.pannello.ricentra = true; }); }
     let caricando = false, tCarico = 0, ritmo = 0, ultimoTonfo = 0, fermo = 0, fatto = false;
     const P = UI.comandi([
       { tipo: 'misura', id: 'mis', titolo: 'bordo libero', valore: 0, marca: Nave.T_MARCA / Nave.D, testo: '' },
@@ -310,9 +337,14 @@ const CONFIG = {
         }
         const scarto = Nave.stato.mira - Nave.T_MARCA, bl = Nave.D - Nave.stato.pescaggio;
         P.agg('mis', { valore: Nave.stato.pescaggio / Nave.D, testo: bl.toFixed(1).replace('.', ',') + ' m', bordo: scarto > 0.16 ? '#E0503F' : scarto > -0.16 ? '#3FB27F' : '' });
-        UI.stato(scarto > 0.16 ? '<b>Oltre la marca!</b> Troppo carico: scarica qualche container.'
-          : scarto > -0.16 ? '<b>Sulla marca.</b> Lascia il tasto: perfetto così.'
-          : `A bordo <b>${Nave.caricati}</b> container da 40′ = <b>${Nave.caricati * 2} TEU</b>`);
+        // nel visore, sotto la situazione, che cosa fare adesso
+        const ora = !gru ? '' : scarto > 0.16 ? ' Premi <b>Scarica</b> sul pannello.'
+          : scarto > -0.16 ? ''
+          : gru.inMano() ? '<br>▶ Ora portalo al <b>gancio della gru</b>, a sinistra: appena ci arrivi vicino si aggancia da solo.'
+          : '<br>▶ Allunga la mano verso la <b>pila di container</b> a destra: quando un container si illumina, stringi il <b>tasto laterale</b> (o il grilletto) e tienilo stretto.';
+        UI.stato((scarto > 0.16 ? '<b>Oltre la marca!</b> Troppo carico: scarica qualche container.'
+          : scarto > -0.16 ? (gru ? '<b>Sulla marca.</b> Fermati: perfetto così.' : '<b>Sulla marca.</b> Lascia il tasto: perfetto così.')
+          : `A bordo <b>${Nave.caricati}</b> container da 40′ = <b>${Nave.caricati * 2} TEU</b>`) + ora);
         if (!caricando && Nave.atterrati === Nave.caricati && Math.abs(scarto) <= 0.16) fermo += dt; else fermo = 0;
         if (fermo > 0.9) { fatto = true; ok(); }
       });
@@ -333,19 +365,22 @@ const CONFIG = {
     });
   }
 
-  // nel visore: container in miniatura da prendere con le mani e agganciare alla gru
+  /* nel visore: container in miniatura da prendere con le mani e agganciare alla gru.
+     11/12/2026, il docente: prendere e spostare il container «non è semplicissimo». Ora pila e gancio sono a portata
+     di braccio senza camminare (a destra e a sinistra, a ~0,85 m da chi sta al suo posto), e il container si aggancia
+     da solo appena, tenuto in mano, arriva vicino al gancio: non serve più lasciarlo nel punto esatto */
   function gruAMano(c) {
     const g = new THREE.Group(); pontile.add(g); c.poi(() => pontile.remove(g));
     const PIANO = 0.6; // piano di calpestio del pontile
-    // cavalletto con la pila, a destra di chi guarda la nave
+    // cavalletto con la pila, davanti a destra di chi guarda la nave (chi gioca sta in [0, 3])
     const legno = new THREE.MeshLambertMaterial({ color: '#6b4a2b' });
-    const cav = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.85, 0.45), legno); cav.position.set(1.5, PIANO + 0.425, 2.3); g.add(cav);
+    const cav = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.85, 0.45), legno); cav.position.set(0.7, PIANO + 0.425, 2.45); g.add(cav);
     const COLORI = ['#b7412e', '#2d5c9e', '#d08a2a', '#2f8f6a', '#c9c3b6', '#7a3f8c'];
     const geoC = new THREE.BoxGeometry(0.5, 0.2, 0.2), geoE = new THREE.EdgesGeometry(geoC);
-    const posti = [0, 1, 2].map((i) => new THREE.Vector3(1.5, PIANO + 0.85 + 0.1 + i * 0.205, 2.3));
+    const posti = [0, 1, 2].map((i) => new THREE.Vector3(0.7, PIANO + 0.85 + 0.1 + i * 0.205, 2.45));
     // gancio della gru, davanti a sinistra, col cavo che sale verso il cielo
     const gancio = new THREE.Group(); g.add(gancio);
-    const RIPOSO = new THREE.Vector3(-0.7, PIANO + 1.25, 1.9); gancio.position.copy(RIPOSO);
+    const RIPOSO = new THREE.Vector3(-0.7, PIANO + 1.25, 2.4); gancio.position.copy(RIPOSO);
     const oro = new THREE.MeshLambertMaterial({ color: '#C9A227', emissive: '#3a2a04' });
     const anello = new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.014, 8, 24), oro); anello.position.y = 0.12; gancio.add(anello);
     const unc = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.016, 8, 20, Math.PI * 1.3), oro); unc.rotation.z = Math.PI * 0.85; gancio.add(unc);
@@ -357,27 +392,35 @@ const CONFIG = {
     const ePila = UI.etichetta('container', () => g.localToWorld(posti[2].clone().add(new THREE.Vector3(0, 0.3, 0))), { mano: true, ang: 0.03 });
     c.poi(() => { eGancio.togli(); ePila.togli(); });
     let occupato = false, inMano = 0;
+    const inGioco = new Set(); // container sulla pila o in mano: { presa, vicinoGancio }
     const scatola = (i) => {
       const m = new THREE.Mesh(geoC, new THREE.MeshLambertMaterial({ color: COLORI[(i + Math.floor(Math.random() * 6)) % 6] }));
       m.add(new THREE.LineSegments(geoE, new THREE.LineBasicMaterial({ color: '#1b1b1b' })));
       m.position.copy(posti[i]); g.add(m);
-      const vicinoGancio = () => m.getWorldPosition(new THREE.Vector3()).distanceTo(gancio.localToWorld(new THREE.Vector3(0, -0.2, 0))) < 0.38;
+      const vicinoGancio = () => m.getWorldPosition(new THREE.Vector3()).distanceTo(gancio.localToWorld(new THREE.Vector3(0, -0.2, 0))) < 0.5;
+      let voce = null;
       const togli = VR.afferrabile(m, {
-        raggio: 0.2,
+        raggio: 0.22,
         prendi() { inMano++; Suono.clic(); },
         lascia() {
           inMano--;
-          if (!occupato && vicinoGancio()) { togli(); aggancia(m, i); return; }
+          if (!occupato && vicinoGancio()) { inGioco.delete(voce); togli(); aggancia(m, i); return; }
           // torna sulla pila
           const p0 = m.position.clone(), q0 = m.quaternion.clone(), q1 = new THREE.Quaternion();
           Mondo.anima(0.45, (k) => { m.position.lerpVectors(p0, posti[i], k); m.quaternion.slerpQuaternions(q0, q1, k); });
         },
         evidenzia(si) { m.material.emissive.set(si ? '#3a2a04' : '#000000'); },
       });
+      voce = { presa: togli.presa, vicinoGancio }; inGioco.add(voce);
       c.poi(togli);
     };
     posti.forEach((p, i) => scatola(i));
-    c.frame((dt, t) => { alone.material.opacity = inMano > 0 && !occupato ? 0.18 + Math.sin(t * 6) * 0.08 : 0; });
+    c.frame((dt, t) => {
+      alone.material.opacity = inMano > 0 && !occupato ? 0.18 + Math.sin(t * 6) * 0.08 : 0;
+      // tenuto in mano e vicino al gancio: si aggancia da solo (la mano lo lascia)
+      if (!occupato) for (const v of inGioco) if (v.presa.tenuta && v.vicinoGancio()) { VR.molla(v.presa.tenuta); break; }
+    });
+    return { inMano: () => inMano > 0 }; // per il suggerimento «cosa fare ora» (aggancia() sotto è una dichiarazione: c'è lo stesso)
     async function aggancia(m, i) {
       occupato = true; Suono.boa?.();
       const p0 = m.position.clone(), q0 = m.quaternion.clone(), sotto = RIPOSO.clone().add(new THREE.Vector3(0, -0.21, 0)), q1 = new THREE.Quaternion();
@@ -498,7 +541,8 @@ const CONFIG = {
       const nuovo = !provati.has(id); provati.add(id);
       if (nuovo) { Suono.boa?.(); UI.avviso(id[0].toUpperCase() + id.slice(1), 'ok', 1.2); } else Suono.clic();
       for (const k in ASSI) ASSI[k].opacity = k === DESCR[id][0] ? 1 : 0.18;
-      UI.stato(`${DESCR[id][1]} <b>${provati.size} di 6</b>`);
+      const mancano = Object.keys(DESCR).filter((k) => !provati.has(k));
+      UI.stato(`${DESCR[id][1]} <b>${provati.size} di 6</b>` + (mancano.length ? `<br>▶ Mancano: <b>${mancano.join(', ')}</b>.` : ''));
       if (provati.size === 6 && !tFine) tFine = setTimeout(ok, 3500);
     }
     UI.comandi([
@@ -509,6 +553,7 @@ const CONFIG = {
       if (ev !== 'clic' || !DESCR[id]) return;
       Nave.stato.manuale = null; Nave.stato.moto = id; Nave.stato.tMoto = 0; segna(id);
     });
+    UI.stato('<b>0 di 6</b><br>▶ ' + (imm() ? 'Allunga la mano verso il <b>modellino</b> davanti a te e stringi il tasto laterale; poi inclinalo, giralo, spostalo.' : 'Premi un tasto del pannello e guarda la nave.'));
     if (imm()) { VR.pannello.lato = 0.6; VR.pannello.ricentra = true; c.poi(() => { VR.pannello.lato = 0; VR.pannello.ricentra = true; }); modellinoAMano(c, segna, Nave.esterno.getWorldQuaternion(new THREE.Quaternion())); }
     await c.attendi(finito);
     medaglie.moti = true; Suono.ok();
@@ -561,7 +606,7 @@ const CONFIG = {
       const prof = -_e.y; // profondità del centro dell'elica (grafica)
       s.cavita = Math.max(0, Math.min(1, (3.4 - prof) / 1.6));
       P.agg('prof', { valore: Math.max(0, Math.min(1, prof / 8)) });
-      UI.stato(s.cavita > 0.5 ? '<b>Bolle!</b> L\'elica è poco immersa: è la cavitazione.' : s.cavita > 0 ? 'Qualche bolla… ancora un poco.' : 'L\'elica è ben immersa: nessuna bolla.');
+      UI.stato(s.cavita > 0.5 ? '<b>Bolle!</b> L\'elica è poco immersa: è la cavitazione.' : s.cavita > 0 ? 'Qualche bolla… ancora un poco.' : 'L\'elica è ben immersa: nessuna bolla.<br>▶ ' + (imm() ? 'Punta <b>alleggerisci poppa</b> e tieni premuto il grilletto.' : 'Tieni premuto <b>alleggerisci poppa</b>.'));
       if (s.cavita > 0.55) tempo += dt; else tempo = 0;
       if (tempo > 2.5) ok();
     });
@@ -692,7 +737,13 @@ const CONFIG = {
         }
         p.lato = lato;
         if (Math.hypot(sx - p.cx, sz - p.cz) > 1500) { const [nx, nz] = Nave.puntoMondo(600, 0); piazza(p, nx, nz, Nave.stato.prora); }
-        UI.stato(`Boe superate: <b>${attuale} di 3</b>.` + (imm() ? '' : ' Gira la ruota o usa ← →.'));
+        // da che parte è la prossima porta, rispetto alla prua (dritta = destra)
+        const fx = Math.cos(Nave.stato.prora), fz = -Math.sin(Nave.stato.prora), tx = p.cx - sx, tz = p.cz - sz;
+        const rel = Math.atan2(tx * -fz + tz * fx, tx * fx + tz * fz) / RAD;
+        const come = imm() ? 'gira la ruota' : 'gira la ruota (o ←/→)';
+        UI.stato(`Boe superate: <b>${attuale} di 3</b>.<br>▶ ` + (Math.abs(rel) < 6 ? `La boa ${attuale + 1} è <b>davanti</b>: tieni la barra quasi al centro.`
+          : Math.abs(rel) > 100 ? `La boa ${attuale + 1} è <b>dietro</b>: ${come} tutta da una parte e fai il giro.`
+          : `La boa ${attuale + 1} è <b>${rel > 0 ? 'a dritta' : 'a sinistra'}</b>: ${come} ${rel > 0 ? 'a dritta' : 'a sinistra'}.`));
       });
     });
     await c.attendi(finito);
@@ -829,16 +880,18 @@ const CONFIG = {
 
     // 1) una falla con le paratie stagne
     UI.missione('Lo scafo è trasparente: le <b>paratie stagne</b> sono in oro. ' + (imm() ? 'Punta una <b>stiva</b> e premi il grilletto' : 'Tocca una <b>stiva</b>') + ': apri una falla.');
+    UI.stato('▶ ' + (imm() ? 'Punta col raggio una delle <b>stive</b> della nave e premi il grilletto.' : 'Tocca una delle <b>stive</b> della nave.'));
     let aperta = -1;
     const stive = Nave.compartimenti.slice(1, 6);
-    const prima = new Promise((ok) => {
+    const aprila = new Promise((ok) => { // (si chiamava «prima» e copriva la funzione prima(): la tappa si fermava)
       stive.forEach((cp) => c.poi(VR.bersaglio(cp.vano, { premi() { if (aperta >= 0) return; aperta = Nave.compartimenti.indexOf(cp); Nave.allaga(aperta); Suono.tuono(); UI.avviso(`Falla nella ${cp.nome}!`, 'ko', 2); ok(); } })));
     });
-    await c.attendi(prima);
+    await c.attendi(aprila);
     UI.stato('L\'acqua entra…');
     await c.attendi(dorme(6));
     UI.avviso('Galleggia ancora!', 'ok', 2); Suono.ok();
     UI.missione('La nave <b>galleggia ancora</b>: la paratia ferma l\'acqua in un solo compartimento. E se le paratie non fossero stagne?');
+    UI.stato('▶ ' + (imm() ? 'Punta il tasto <b>Togli le paratie stagne</b> qui sotto e premi il grilletto.' : 'Premi <b>Togli le paratie stagne</b> qui sotto.'));
     // 2) senza paratie stagne
     let via;
     const seconda = new Promise((ok) => { via = ok; });
@@ -847,7 +900,7 @@ const CONFIG = {
     UI.comandi(null);
     Nave.falla.stagne = false;
     Mondo.anima(1.5, (k) => { Nave.matParatia.opacity = 0.55 * (1 - k); });
-    UI.missione('Senza paratie stagne l\'acqua passa da un compartimento all\'altro…');
+    UI.missione('Senza paratie stagne l\'acqua passa da un compartimento all\'altro…'); UI.stato('Guarda la nave.');
     await c.attendi(new Promise((ok) => c.frame(() => { if (Nave.stato.pescaggio + Nave.falla.affonda > Nave.D - 0.8) ok(); })));
     Nave.falla.aPicco = true; Suono.tuono(); UI.avviso('La nave affonda!', 'ko', 3);
     await c.attendi(dorme(4.5));
@@ -1097,12 +1150,16 @@ const CONFIG = {
         const scarto = (H - SD) - lettura; // gradi fra lembo inferiore riflesso e orizzonte
         const abbaglia = Scenari.disegnaMirino({ lettura, h: H, sd: SD, vetrini, t: tMir, testo: imm() ? '' : gp(lettura) });
         P.agg('hi', { valore: gp(lettura) });
-        if (imm() && !allOcchio) { tenuta = 0; UI.stato(inMano ? 'Ora porta il sestante all\'<b>occhio</b>, come un cannocchiale.' : 'Prendi il <b>sestante</b> dal leggio davanti a te.'); return; }
-        if (!vetrini) { tenuta = 0; UI.stato(abbaglia ? '<b>Abbaglia!</b> Senza vetrini colorati non si guarda il Sole: abbassali.' : 'Prima di cercare il Sole <b>abbassa i vetrini colorati</b>: proteggono l\'occhio.'); return; }
-        if (Math.abs(scarto) < 0.1) { tenuta += dt; UI.stato('<b>Il lembo inferiore tocca l\'orizzonte!</b> Lettura fatta.'); }
-        else { tenuta = 0; const piu = imm() ? 'levetta avanti' : 'alidada +1°', meno = imm() ? 'levetta indietro' : 'alidada −1°';
-          UI.stato(scarto > 1 ? `Il Sole è ancora in alto, fuori dal cannocchiale: alza l'alidada (<b>${piu}</b>).` : scarto < -1 ? `Troppo! Il Sole è sotto l'orizzonte: abbassa l'alidada (<b>${meno}</b>).`
-            : `Quasi: il Sole è appena ${scarto > 0 ? 'sopra' : 'sotto'} l'orizzonte. Ora il <b>tamburo</b>${imm() ? ' (levetta di lato)' : ''}.`); }
+        // un passo alla volta, nell'ordine della scheda «Prima di cominciare»: vetrini, (nel visore: prendi, all'occhio), alidada, tamburo
+        const N = imm() ? 5 : 3, passo = (n, t) => UI.stato(`<b>Passo ${n} di ${N}</b><br>▶ ${t}`);
+        if (!vetrini) { tenuta = 0; passo(1, (abbaglia ? '<b>Abbaglia!</b> Senza vetrini colorati non si guarda il Sole. ' : '')
+          + (imm() ? 'Punta <b>vetrini colorati</b> sul pannello e premi il grilletto: proteggono l\'occhio.' : 'Premi <b>vetrini colorati</b>: proteggono l\'occhio.')); return; }
+        if (imm() && !allOcchio) { tenuta = 0; passo(inMano ? 3 : 2, inMano ? 'Porta il sestante all\'<b>occhio</b>, come un cannocchiale: compare il mirino.' : 'Prendi il <b>sestante</b> dal leggio davanti a te: avvicina la mano e stringi il tasto laterale.'); return; }
+        if (Math.abs(scarto) < 0.1) { tenuta += dt; UI.stato('<b>Il lembo inferiore tocca l\'orizzonte!</b> Lettura fatta: fermo così.'); }
+        else { tenuta = 0; const piu = imm() ? 'levetta avanti, tienila spinta' : 'alidada +1° o ↑', meno = imm() ? 'levetta indietro' : 'alidada −1° o ↓';
+          if (scarto > 1) passo(N - 1, `Il Sole è ancora in alto, fuori dal mirino: alza l'alidada (<b>${piu}</b>) finché compare a destra.`);
+          else if (scarto < -1) passo(N - 1, `Troppo! Il Sole è sotto l'orizzonte: abbassa l'alidada (<b>${meno}</b>).`);
+          else passo(N, `Quasi: il Sole è appena ${scarto > 0 ? 'sopra' : 'sotto'} l'orizzonte. Ora il <b>tamburo</b>${imm() ? ' (levetta di lato)' : ' (tienilo premuto, o ← →)'} finché il lembo inferiore lo tocca.`); }
         if (tenuta > 1.5) ok();
       });
     });
